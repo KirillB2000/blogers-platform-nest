@@ -2,6 +2,6 @@ import { PaginatedViewDto } from "../../../../../core/dto/base.paginated.view-dt
 import { PostViewModel } from "./post.view-dto.js";
 
 
-export class PostPagindatedViewDto extends PaginatedViewDto<PostViewModel[]> {
+export class PostsPagindatedViewDto extends PaginatedViewDto<PostViewModel[]> {
     items: PostViewModel[];
 }

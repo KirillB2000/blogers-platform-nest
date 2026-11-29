@@ -4,7 +4,7 @@ import { GetUsersQueryParams } from "../api/inputDto/get-users-query-params.inpu
 import { UsersPaginatedViewDto } from "../api/viewDto/users.paginated.view-dto.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
-import { UsersSortBy } from "../api/inputDto/users-sort-by.js";
+import { UsersSortBy, usersSortColumnsMap } from "../api/inputDto/users-sort-by.js";
 import { SortDirection } from "../../../core/dto/base.query-params.input-dto.js";
 
 
@@ -75,9 +75,8 @@ export class UsersQwRepo {
 
         const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' OR ')}` : ''
 
-        const safeSortBy = Object.values(UsersSortBy).includes(sortBy)
-            ? sortBy
-            : UsersSortBy.CreatedAt;
+        const safeSortBy = usersSortColumnsMap[sortBy] ? usersSortColumnsMap[sortBy] : 'created_at'
+        
         const safeSortDirection = sortDirection === SortDirection.Asc ? 'asc' : 'desc';
         
         const usersRows = await this.dataSource.query(

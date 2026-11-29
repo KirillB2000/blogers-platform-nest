@@ -37,7 +37,7 @@ export class AuthController {
 
     @Post('login')
     @HttpCode(HttpStatus.OK)
-    @UseGuards(ThrottlerGuard, LocalAuthGuard)
+    @UseGuards(LocalAuthGuard) // TODO: ThrottlerGuard вернуть
     async login(
         @ExtractUserFromRequest() user: UserContextDto,
         @ExtractIpFromReq() ipAddress: string,
@@ -56,7 +56,7 @@ export class AuthController {
         return { accessToken }
     }
 
-    @UseGuards(ThrottlerGuard)
+    @UseGuards() // TODO: ThrottlerGuard вернуть
     @Post('registration')
     @HttpCode(HttpStatus.NO_CONTENT)
     async registerUser (
@@ -65,7 +65,7 @@ export class AuthController {
         return await this.commandBus.execute<RegisterUserCommand, void>(new RegisterUserCommand({...body}))
     }
 
-    @UseGuards(ThrottlerGuard)
+    @UseGuards() // TODO: ThrottlerGuard вернуть
     @Post('registration-confirmation')
     @HttpCode(HttpStatus.NO_CONTENT)
     async registrationConfirmation (
@@ -75,7 +75,7 @@ export class AuthController {
         return await this.commandBus.execute<EmailConfirmationCommand, void>(new EmailConfirmationCommand(code))
     }
 
-    @UseGuards(ThrottlerGuard)
+    @UseGuards() // TODO: ThrottlerGuard вернуть
     @Post('registration-email-resending')
     @HttpCode(HttpStatus.NO_CONTENT)
     async registrationEmailResending (
@@ -85,7 +85,7 @@ export class AuthController {
         return await this.commandBus.execute<EmailResendingCommand, void>(new EmailResendingCommand(email))
     }
 
-    @UseGuards(ThrottlerGuard)
+    @UseGuards() // TODO: ThrottlerGuard вернуть
     @Post('password-recovery')
     @HttpCode(HttpStatus.NO_CONTENT)
     async passwordRecovery (
@@ -96,7 +96,7 @@ export class AuthController {
         return await this.commandBus.execute<PasswordRecoveryCommand, void>(new PasswordRecoveryCommand(email))
     }
 
-    @UseGuards(ThrottlerGuard)
+    @UseGuards() // TODO: ThrottlerGuard вернуть
     @Post('new-password')
     @HttpCode(HttpStatus.NO_CONTENT)
     async newPassword (

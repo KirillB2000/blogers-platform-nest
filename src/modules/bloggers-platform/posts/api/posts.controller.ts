@@ -3,7 +3,7 @@ import { PostInputModel } from './inputDto/post.input-dto.js';
 import { PostsQwRepo } from '../infrastructure/posts.query-repository.js';
 import { PostViewModel } from './viewDto/post.view-dto.js';
 import { GetPostsQueryParams } from './inputDto/get-posts-query-params.input-dto.js';
-import { PostPagindatedViewDto } from './viewDto/posts.paginated.view-dto.js';
+import { PostsPagindatedViewDto } from './viewDto/posts.paginated.view-dto.js';
 import { GetCommentQueryParams } from '../../comments/api/inputDto/get-comments-qury-params.input-dto.js';
 import { CommentsPaginatedViewDto } from '../../comments/api/viewDto/comments.paginated.view-dto.js';
 import { CommentsQwRepo } from '../../comments/infrastructure/comments.query-repository.js';
@@ -40,10 +40,10 @@ export class PostsController {
     async getPostsList(
         @Query() query: GetPostsQueryParams,
         @ExtractOptionalUser() user?: UserContextDto
-    ): Promise<PostPagindatedViewDto> {
+    ): Promise<PostsPagindatedViewDto> {
         const userId = user ? user.id : null
 
-        return await this.postsQwRepo.getAll(query, userId)
+        return await this.postsQwRepo.getAll(query, {userId})
     }
 
     @UseGuards(JwtOptionalAuthGuard)

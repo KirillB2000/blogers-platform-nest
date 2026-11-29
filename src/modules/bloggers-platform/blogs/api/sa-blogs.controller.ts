@@ -19,7 +19,7 @@ import { JwtOptionalAuthGuard } from '../../../user-accounts/guards/bearer/jwt-o
 import { ExtractOptionalUser } from '../../../user-accounts/guards/decorators/param/extract-user-from-request-optional.js';
 import { UserContextDto } from '../../../user-accounts/guards/dto/user-context.dto.js';
 import { GetPostsQueryParams } from '../../posts/api/inputDto/get-posts-query-params.input-dto.js';
-import { PostPagindatedViewDto } from '../../posts/api/viewDto/posts.paginated.view-dto.js';
+import { PostsPagindatedViewDto } from '../../posts/api/viewDto/posts.paginated.view-dto.js';
 import { UpdatePostCommand } from '../../posts/application/usecases/update-post.usecase.js';
 import { id } from 'date-fns/locale';
 import { DeletePostCommand } from '../../posts/application/usecases/delete-post.usecase.js';
@@ -30,7 +30,6 @@ export class SaBlogsController {
     constructor(
         private postsQwRepo: PostsQwRepo,
         private blogsQwRepo: BlogsQwRepo,
-        private blogsRepository: BlogsRepository,
 
 
         private commandBus: CommandBus
@@ -47,6 +46,7 @@ export class SaBlogsController {
         return blog
     }
 
+    @UseGuards(BasicAuthGuard)
     @Get()
     async getBlogList(
         @Query() query: GetBlogsQueryParams
@@ -96,11 +96,11 @@ export class SaBlogsController {
         @Param('blogId', ParseIntPipe) blogId: number,
         @Query() query: GetPostsQueryParams,
         @ExtractOptionalUser() user?: UserContextDto // TODO Not work with basic auth, delete later
-    ): Promise<PostPagindatedViewDto> {
+    ): Promise<PostsPagindatedViewDto> {
         const userId = user ? user.id : null
         await this.blogsQwRepo.checkBlogExistsOrFail(blogId)
 
-        return this.postsQwRepo.getAll(query, userId, blogId)
+        return this.postsQwRepo.getAll(query, {userId, blogId})
     }
 
     @UseGuards(BasicAuthGuard)

@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { GetPostsQueryParams } from "../api/inputDto/get-posts-query-params.input-dto.js";
 import { PostViewModel } from "../api/viewDto/post.view-dto.js";
-import { PostPagindatedViewDto } from "../api/viewDto/posts.paginated.view-dto.js";
+import { PostsPagindatedViewDto } from "../api/viewDto/posts.paginated.view-dto.js";
 import { PaginatedViewDto } from "../../../../core/dto/base.paginated.view-dto.js";
 import { PostDbRowWithBlogName } from "../domain/post-sql-model.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
-import { PostsSortBy } from "../api/inputDto/posts-sort-by.js";
+import { postSortColumnsMap, PostsSortBy } from "../api/inputDto/posts-sort-by.js";
 import { SortDirection } from "../../../../core/dto/base.query-params.input-dto.js";
 
 
@@ -20,8 +20,10 @@ export class PostsQwRepo {
 
     async getAll (
         query: GetPostsQueryParams,
-        userId?: number | null,
-        blogId?: number
+        idsFilters: {
+            userId?: number | null,
+            blogId?: number
+        }
     ): Promise<PaginatedViewDto<PostViewModel[]>> {
         const {
             pageNumber,
@@ -29,6 +31,8 @@ export class PostsQwRepo {
             sortBy,
             sortDirection
         } = query
+
+        const { blogId } = idsFilters 
 
         const skip = query.calculateSkip()
 
@@ -43,9 +47,8 @@ export class PostsQwRepo {
         const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
 
 
-        const safeSortBy = Object.values(PostsSortBy).includes(sortBy)
-            ? sortBy
-            : PostsSortBy.CreatedAt
+        const safeSortBy = postSortColumnsMap[sortBy] ? postSortColumnsMap[sortBy]: 'p.created_at'
+
         const safeSortDirection = sortDirection === SortDirection.Asc ? 'asc' : 'desc'
 
         const postsDbRowsBN: PostDbRowWithBlogName[] = await this.dataSource.query (
@@ -55,7 +58,7 @@ export class PostsQwRepo {
                 INNER JOIN blogs b
                 ON p.blog_id=b.id
                 ${whereClause}
-                ORDER BY p.${safeSortBy} ${safeSortDirection}
+                ORDER BY ${safeSortBy} ${safeSortDirection}
                 LIMIT $${params.length + 1}
                 OFFSET $${params.length + 2}
             `,
@@ -75,7 +78,7 @@ export class PostsQwRepo {
 
         const items = postsDbRowsBN.map(postDbRow => PostViewModel.mapToView(postDbRow))
 
-        return PostPagindatedViewDto.mapToView({
+        return PostsPagindatedViewDto.mapToView({
             items: items,
             totalCount,
             page: pageNumber,

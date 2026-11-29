@@ -5,7 +5,7 @@ import { BlogsPaginatedViewDto } from "../api/viewDto/blogs.paginated.view-dto.j
 import { BlogDbRow } from "../domain/blog-sql-model.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
-import { BlogsSortBy } from "../api/inputDto/blogs-sort-by.js";
+import { BlogsSortBy, blogSortColumnsMap } from "../api/inputDto/blogs-sort-by.js";
 import { SortDirection } from "../../../../core/dto/base.query-params.input-dto.js";
 
 @Injectable()
@@ -58,9 +58,7 @@ export class BlogsQwRepo {
 
         const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' OR ')}` : ''
 
-        const safeSortBy = Object.values(BlogsSortBy).includes(sortBy)
-                    ? sortBy
-                    : BlogsSortBy.CreatedAt;
+        const safeSortBy = blogSortColumnsMap[sortBy] ? blogSortColumnsMap[sortBy] : 'craeted_at' 
         const safeSortDirection = sortDirection === SortDirection.Asc ? 'asc' : 'desc';
 
         const blogsDbRows: BlogDbRow[] = await this.dataSource.query(
