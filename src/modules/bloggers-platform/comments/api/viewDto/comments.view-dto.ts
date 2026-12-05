@@ -1,5 +1,5 @@
 import { LikeStatus } from "../../../../../core/types/like-statuses.js"
-import { CommentDocument } from "../../domain/comments.entity.js"
+import { CommentDbRowWithUserNameAndMyStatus } from "../../domain/comment-sql-model.js"
 import { CommentatorInfoViewDto } from "./commentator-info.view-dto.js"
 import { LikesInfoViewDto } from "./likes-info-comment.view-dto.js"
 
@@ -11,16 +11,22 @@ export class CommentViewModel {
     likesInfo: LikesInfoViewDto
 
     static mapToView(
-        comment: CommentDocument,
-        myStatus: LikeStatus
+        commentRowDb: CommentDbRowWithUserNameAndMyStatus
     ): CommentViewModel {
         const dto = new CommentViewModel()
 
-        dto.id = comment._id.toString()
-        dto.content = comment.content
-        dto.commentatorInfo = comment.commentatorInfo
-        dto.createdAt = comment.createdAt
-        dto.likesInfo = {...comment.likesInfo, myStatus}
+        dto.id = commentRowDb.id.toString()
+        dto.content = commentRowDb.content
+        dto.commentatorInfo = {
+            userId: commentRowDb.user_id.toString(),
+            userLogin: commentRowDb.user_login
+        }
+        dto.createdAt = commentRowDb.created_at
+        dto.likesInfo = {
+            likesCount: commentRowDb.likes_count,
+            dislikesCount: commentRowDb.dislikes_count,
+            myStatus: commentRowDb.my_status ?? LikeStatus.None
+        }
 
         return dto
     }

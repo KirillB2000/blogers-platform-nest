@@ -1,55 +1,36 @@
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
-import { UsersRepository } from "../../../user-accounts/infrastructure/users.repository.js";
-import { NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { NotFoundException } from "@nestjs/common";
 import { PostsRepository } from "../../posts/infrastructure/posts.repository.js";
-import { InjectModel } from "@nestjs/mongoose";
-import { Comment, type CommentModelType } from "../domain/comments.entity.js";
 import { CommentsRepositroy } from "../infrastructure/comments.repository.js";
 
 export class CreateCommentCommand {
     constructor (
-        public userId: string,
-        public postId: string,
+        public userId: number,
+        public postId: number,
         public content: string
     ) {}
 }
 
 @CommandHandler(CreateCommentCommand)
-export class CreateCommentUseCase implements ICommandHandler<CreateCommentCommand, string> {
+export class CreateCommentUseCase implements ICommandHandler<CreateCommentCommand, number> {
     constructor (
-        @InjectModel(Comment.name)
-        private CommentModel: CommentModelType,
-        private usersRepository: UsersRepository,
         private postsRepository: PostsRepository,
         private commentsRepository: CommentsRepositroy
     ) {}
 
     async execute(
         command: CreateCommentCommand
-    ): Promise<string> {
+    ): Promise<number> {
         const { userId, postId, content } = command
 
-        const user = await this.usersRepository.findById(userId)
-        if (!user) {
-            throw new UnauthorizedException('Unauthorized')
-        }
+        const isPostExist = await this.postsRepository.postExistence(postId)
 
-        const userLogin = user.login
-
-        const post = await this.postsRepository.findById(postId)
-        if (!post) {
+        if (!isPostExist) {
             throw new NotFoundException('Post not found')
         }
 
-        const comment = this.CommentModel.createInstance ({
-            content,
-            postId,
-            userId,
-            userLogin
-        })
+        const createdCommentId = await this.commentsRepository.createComment(postId, userId, content)
 
-        await this.commentsRepository.save(comment)
-
-        return comment.id
+        return createdCommentId
     }
 }

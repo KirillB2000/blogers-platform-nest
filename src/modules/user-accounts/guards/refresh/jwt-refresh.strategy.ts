@@ -30,7 +30,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
 
         // Проверяем, не была ли эта сессия уже отозвана или обновлена, а также проверяем наличие юзера
         const [user, session] = await Promise.all([
-            this.usersRepository.countUsersById(payload.userId),
+            this.usersRepository.checkUserExist(payload.userId),
             this.securityDevicesRepository.findSession(
                 issuedAt,
                 payload.deviceId,

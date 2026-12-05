@@ -4,13 +4,11 @@ import { CommentsRepositroy } from "../infrastructure/comments.repository.js";
 import { NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { UsersRepository } from "../../../user-accounts/infrastructure/users.repository.js";
 import { CommentsLikeStatusRepository } from "../infrastructure/comments-like-status.repository.js";
-import { InjectModel } from "@nestjs/mongoose";
-import { LikeStatusComment, type LikeStatusCommentModelType } from "../domain/comment-like-status.entity.js";
 
 export class UpdateCommentLikeStatusCommand {
     constructor (
-        public userId: string,
-        public commentId: string,
+        public userId: number,
+        public commentId: number,
         public likeStatus: LikeStatus
     ) {}
 }
@@ -18,8 +16,6 @@ export class UpdateCommentLikeStatusCommand {
 @CommandHandler(UpdateCommentLikeStatusCommand)
 export class UpdateCommentLikeStatusUseCase implements ICommandHandler<UpdateCommentLikeStatusCommand, void> {
     constructor (
-        @InjectModel(LikeStatusComment.name)
-        private LikeStatusCommentModel: LikeStatusCommentModelType,
         private commentsRepository: CommentsRepositroy,
         private usersRepository: UsersRepository,
         private commentsLikeStatusRepository: CommentsLikeStatusRepository
@@ -30,35 +26,41 @@ export class UpdateCommentLikeStatusUseCase implements ICommandHandler<UpdateCom
     ): Promise<void> {
         const { userId, commentId, likeStatus: newStatus, } = command
 
-        const user = await this.usersRepository.countUsersById(Number(userId)) // TODO: to fix when migrate to SQL
+        let likesDelta = 0;
+        let dislikesDelta = 0
+
+        const user = await this.usersRepository.checkUserExist(userId)
 
         if (!user) {
             throw new UnauthorizedException('Unauthorized')
         }
 
-        const comment = await this.commentsRepository.findById(commentId)
+        const commentExist = await this.commentsRepository.checkCommentExist(commentId)
 
-        if (!comment) {
+        if (!commentExist) {
             throw new NotFoundException('Comment not found')
         }
 
-        let likeStatusDocument = await this.commentsLikeStatusRepository.findLikeStatusForSpecificComment(userId, commentId)
-        const oldStatus = likeStatusDocument ? likeStatusDocument.myStatus : LikeStatus.None
+        const likeStatusSqlModel = await this.commentsLikeStatusRepository.findLikeStatusForSpecificComment(userId, commentId)
 
-        if (newStatus == oldStatus) return
+        const oldStatus = likeStatusSqlModel ? likeStatusSqlModel.myStatus : LikeStatus.None
 
-        if (newStatus === LikeStatus.None) {
-            await this.commentsLikeStatusRepository.deleteLikeStatus(userId, commentId)
+        if (newStatus === oldStatus) return
+
+        if (!likeStatusSqlModel) {
+            await this.commentsLikeStatusRepository.createLikeStatusInfo(commentId, userId, newStatus)
         } else {
-            if (!likeStatusDocument) {
-                likeStatusDocument = this.LikeStatusCommentModel.createInstance(userId, commentId, newStatus)
-            }
-            likeStatusDocument.myStatus = newStatus
-            await this.commentsLikeStatusRepository.save(likeStatusDocument)
+            await this.commentsLikeStatusRepository.updateLikeStatusInfo(commentId, userId, newStatus)
         }
 
-        comment.updateLikeCounters(oldStatus, newStatus)
+        // Update likes count in comment table
         
-        await this.commentsRepository.save(comment)
+        if (oldStatus === LikeStatus.Like) likesDelta--;
+        if (oldStatus === LikeStatus.Dislike) dislikesDelta--;
+
+        if (newStatus === LikeStatus.Like) likesDelta++;
+        if (newStatus === LikeStatus.Dislike) dislikesDelta++;
+
+        await this.commentsRepository.updateLikesCount(commentId, likesDelta, dislikesDelta)
     }
 }

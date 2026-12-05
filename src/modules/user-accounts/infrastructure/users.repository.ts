@@ -203,19 +203,17 @@ export class UsersRepository {
         return userRowDb ? UserSqlModel.mapToModel(userRowDb) : null
     }
 
-    async countUsersById(
+    async checkUserExist(
         userId: number
     ): Promise<boolean> {
-        const countUsersArr = await this.dataSource.query(
+        const existArray: {exists: boolean}[] = await this.dataSource.query(
             `
-                SELECT COUNT(*)
-                FROM users
-                WHERE id=$1
+                SELECT EXISTS(SELECT 1 FROM users WHERE id=$1)
             `,
             [userId]
         )
 
-        return Number(countUsersArr[0].count) > 0
+        return existArray[0].exists
     }
 
     async updateIsConfirmedByUserId (

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Put, UseGuards } from '@nestjs/common';
 import { CommentsQwRepo } from '../infrastructure/comments.query-repository.js';
 import { CommentViewModel } from './viewDto/comments.view-dto.js';
 import { CommandBus } from '@nestjs/cqrs';
@@ -24,11 +24,11 @@ export class CommentsController {
     @UseGuards(JwtOptionalAuthGuard)
     @Get(':id')
     async getCommentById(
-        @Param('id') id: string,
+        @Param('id', ParseIntPipe) id: number,
         @ExtractOptionalUser() user?: UserContextDto
     ): Promise<CommentViewModel> {
         const userId = user ? user.id : null
-        return this.commentsQwRepo.getCommentByIdOrFail(id, '' + userId) // TODO: to fix when migrate to SQL
+        return this.commentsQwRepo.getCommentByIdOrFail(id, userId)
     }
 
     @UseGuards(JwtAuthGuard)
@@ -36,10 +36,10 @@ export class CommentsController {
     @HttpCode(HttpStatus.NO_CONTENT)
     async deleteCommendById(
         @ExtractUserFromRequest() user: UserContextDto,
-        @Param('commentId') commentId: string
+        @Param('commentId', ParseIntPipe) commentId: number
     ): Promise<void> {
         const userId = user.id
-        await this.commandBus.execute<DeleteCommentCommand, void>(new DeleteCommentCommand('' + userId, commentId)) // TODO: to fix when migrate to SQL
+        await this.commandBus.execute<DeleteCommentCommand, void>(new DeleteCommentCommand(userId, commentId))
     }
 
     @UseGuards(JwtAuthGuard)
@@ -47,13 +47,13 @@ export class CommentsController {
     @HttpCode(HttpStatus.NO_CONTENT)
     async updateCommentById (
         @ExtractUserFromRequest() user: UserContextDto,
-        @Param('commentId') commentId: string,
+        @Param('commentId', ParseIntPipe) commentId: number,
         @Body() body: CommentInputModel
     ): Promise<void> {
         const userId = user.id
         const { content } = body
 
-        await this.commandBus.execute<UpdateCommentCommand, void>(new UpdateCommentCommand('' + userId, commentId, content)) // TODO: to fix when migrate to SQL
+        await this.commandBus.execute<UpdateCommentCommand, void>(new UpdateCommentCommand(userId, commentId, content))
     }
 
     @UseGuards(JwtAuthGuard)
@@ -61,13 +61,13 @@ export class CommentsController {
     @HttpCode(HttpStatus.NO_CONTENT)
     async updateLikeStatus (
         @ExtractUserFromRequest() user: UserContextDto,
-        @Param('commentId') commentId: string,
+        @Param('commentId', ParseIntPipe) commentId: number,
         @Body() body: LikeInputModel
     ) {
         const userId = user.id
         const { likeStatus } = body
 
-        await this.commandBus.execute<UpdateCommentLikeStatusCommand, void>(new UpdateCommentLikeStatusCommand('' + userId, commentId, likeStatus)) // TODO: to fix when migrate to SQL
+        await this.commandBus.execute<UpdateCommentLikeStatusCommand, void>(new UpdateCommentLikeStatusCommand(userId, commentId, likeStatus))
     }
 
 }

@@ -1,12 +1,12 @@
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { UsersRepository } from "../../../user-accounts/infrastructure/users.repository.js";
-import { NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { CommentsRepositroy } from "../infrastructure/comments.repository.js";
 
 export class UpdateCommentCommand {
     constructor (
-        public userId: string,
-        public commentId: string,
+        public userId: number,
+        public commentId: number,
         public content: string
     ) {}
 }
@@ -21,22 +21,24 @@ export class UpdateCommentUseCase implements ICommandHandler<UpdateCommentComman
     async execute(
         command: UpdateCommentCommand
     ): Promise<void> {
-        const { userId, commentId, content: content } = command
+        const { userId, commentId, content } = command
 
-        const user = this.usersRepository.countUsersById(Number(userId)) // TODO: to fix when migrate to SQL
+        const user = await this.usersRepository.checkUserExist(userId)
 
         if (!user) {
             throw new UnauthorizedException('Unauthorized')
         }
 
-        const comment = await this.commentsRepository.findById(commentId)
-        if (!comment) {
+        const commentUserId = await this.commentsRepository.findCommentsUserIdById(commentId)
+        if (!commentUserId) {
             throw new NotFoundException('Comment not found')
         }
 
-        comment.updateContentWithCkeck(userId, content)
+        if (commentUserId !== userId) {
+            throw new ForbiddenException('Forbidden')
+        }
 
-        await this.commentsRepository.save(comment)
+        await this.commentsRepository.updateComment(commentId, content)
 
     }
 }

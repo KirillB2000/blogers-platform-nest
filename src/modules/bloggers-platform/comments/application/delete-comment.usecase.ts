@@ -1,13 +1,13 @@
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs"
 import { UsersRepository } from "../../../user-accounts/infrastructure/users.repository.js"
 import { CommentsRepositroy } from "../infrastructure/comments.repository.js"
-import { NotFoundException, UnauthorizedException } from "@nestjs/common"
+import { ForbiddenException, NotFoundException, UnauthorizedException } from "@nestjs/common"
 
 export class DeleteCommentCommand {
 
     constructor (
-        public userId: string,
-        public commentId: string
+        public userId: number,
+        public commentId: number
     ) {}
 }
 
@@ -24,19 +24,21 @@ export class DeleteCommentUseCase implements ICommandHandler<DeleteCommentComman
         const userId = command.userId
         const commentId = command.commentId
 
-        const isUserExist = await this.usersRepository.countUsersById(Number(userId)) // TODO: to fix when migrate to SQL
+        const isUserExist = await this.usersRepository.checkUserExist(userId)
 
         if (!isUserExist) {
             throw new UnauthorizedException('Unauthorized')
         }
 
-        const comment = await this.commentsRepository.findById(commentId)
+        const commentUserId = await this.commentsRepository.findCommentsUserIdById(commentId)
 
-        if (!comment) {
+        if (!commentUserId) {
             throw new NotFoundException('Comment not found')
         }
 
-        comment.checkDeletionAccess(userId)
+        if (commentUserId !== userId) {
+            throw new ForbiddenException('Forbidden')
+        }
 
         await this.commentsRepository.deleteCommentById(commentId)
     }

@@ -3,7 +3,6 @@ import { CommentatorInfo, CommentatorInfoSchema } from "./commentator-info.schem
 import { LikesInfo, LikesInfoSchema } from "./likes-info.schema.js";
 import { HydratedDocument, Model } from "mongoose";
 import { CreateCommentDomainDto } from "./dto/create-comment.domain-dto.js";
-import { ForbiddenException } from "@nestjs/common";
 import { LikeStatus } from "../../../../core/types/like-statuses.js";
 
 export const contentConstraints = {
@@ -59,26 +58,7 @@ export class Comment {
 
         return comment as CommentDocument
     }
-
-    checkDeletionAccess(
-        userId: string
-    ) {
-        if (this.commentatorInfo.userId !== userId) {
-            throw new ForbiddenException('Forbidden')
-        }
-    }
-
-    updateContentWithCkeck(
-        userId: string,
-        content: string
-    ) {
-        if (this.commentatorInfo.userId !== userId) {
-            throw new ForbiddenException('Forbidden')
-        }
-
-        this.content = content
-    }
-
+    
     async updateLikeCounters(oldStatus: LikeStatus, newStatus: LikeStatus) {
         if (oldStatus === newStatus ) return
 

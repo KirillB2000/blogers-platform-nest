@@ -4,5 +4,5 @@ import { CommentsSortBy } from "./comments-sort-by.js";
 
 export class GetCommentQueryParams extends BaseQueryParams {
     @IsEnum(CommentsSortBy)
-    sortBy: string =  CommentsSortBy.CreatedAt
+    sortBy: CommentsSortBy =  CommentsSortBy.CreatedAt
 }

@@ -1,5 +1,4 @@
-import { Body, Controller, Param, Post, Get, Query, Put, HttpStatus, HttpCode, Delete, UseGuards, NotFoundException, ParseIntPipe } from '@nestjs/common';
-import { PostInputModel } from './inputDto/post.input-dto.js';
+import { Body, Controller, Param, Post, Get, Query, Put, HttpStatus, HttpCode, UseGuards, NotFoundException, ParseIntPipe } from '@nestjs/common';
 import { PostsQwRepo } from '../infrastructure/posts.query-repository.js';
 import { PostViewModel } from './viewDto/post.view-dto.js';
 import { GetPostsQueryParams } from './inputDto/get-posts-query-params.input-dto.js';
@@ -9,9 +8,6 @@ import { CommentsPaginatedViewDto } from '../../comments/api/viewDto/comments.pa
 import { CommentsQwRepo } from '../../comments/infrastructure/comments.query-repository.js';
 import { PostsRepository } from '../infrastructure/posts.repository.js';
 import { CommandBus } from '@nestjs/cqrs';
-import { CreatePostCommand } from '../application/usecases/create-post.usecase.js';
-import { UpdatePostCommand } from '../application/usecases/update-post.usecase.js';
-import { DeletePostCommand } from '../application/usecases/delete-post.usecase.js';
 import { JwtAuthGuard } from '../../../user-accounts/guards/bearer/jwt-auth.guard.js';
 import { CommentInputModel } from '../../comments/api/inputDto/create-comment.input-dto.js';
 import { CommentViewModel } from '../../comments/api/viewDto/comments.view-dto.js';
@@ -21,7 +17,6 @@ import { CreateCommentCommand } from '../../comments/application/create-comment.
 import { JwtOptionalAuthGuard } from '../../../user-accounts/guards/bearer/jwt-optional-auth.guard.js';
 import { LikeInputModel } from '../../../../core/dto/like-status.input-dto.js';
 import { UpdatePostLikeStatusCommand } from '../application/usecases/update-post-like-status.usecase.js';
-import { BasicAuthGuard } from '../../../user-accounts/guards/basic/basic-auth.guard.js';
 import { ExtractOptionalUser } from '../../../user-accounts/guards/decorators/param/extract-user-from-request-optional.js';
 
 @Controller('posts')
@@ -29,7 +24,6 @@ export class PostsController {
 
     constructor (
         private postsQwRepo: PostsQwRepo,
-        private postsRepository: PostsRepository,
         private commentsQwRepo: CommentsQwRepo,
 
         private commandBus: CommandBus
@@ -57,38 +51,35 @@ export class PostsController {
     }
 
     // Comment
+
     @UseGuards(JwtOptionalAuthGuard)
     @Get(':postId/comments')
     async getCommentsListForPostById(
-        @Param('postId') postId: string,
+        @Param('postId', ParseIntPipe) postId: number,
         @Query() query: GetCommentQueryParams,
         @ExtractOptionalUser() user?: UserContextDto
     ): Promise<CommentsPaginatedViewDto> {
 
         const userId = user ? user.id : null
 
-        const post = await this.postsRepository.findById(postId)
+        await this.postsQwRepo.checkPostExistOrFail(postId)
 
-        if (!post) {
-            throw new NotFoundException('Post not found')
-        }
-
-        return await this.commentsQwRepo.getAll(postId, query, '' + userId) // TODO: to fix when migrate to SQL
+        return await this.commentsQwRepo.getAll(postId, query, userId)
     }
 
     @UseGuards(JwtAuthGuard)
     @Post(':postId/comments')
     async createComment (
         @ExtractUserFromRequest() user: UserContextDto,
-        @Param('postId') postId: string,
+        @Param('postId', ParseIntPipe) postId: number,
         @Body() body: CommentInputModel, 
     ): Promise<CommentViewModel> {
         const { content } = body
         const userId = user.id
 
-        const id = await this.commandBus.execute<CreateCommentCommand, string>(new CreateCommentCommand('' + userId, postId, content)) // TODO: to fix when migrate to SQL
+        const createdCommentId = await this.commandBus.execute<CreateCommentCommand, number>(new CreateCommentCommand(userId, postId, content))
 
-        const commentView = this.commentsQwRepo.getCommentByIdOrFail(id)
+        const commentView = await this.commentsQwRepo.getCommentByIdOrFail(createdCommentId)
 
         return commentView
     }

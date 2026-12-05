@@ -1,3 +1,5 @@
+// Db rows
+
 export class PostDbRow {
     id: number;
     title: string;
@@ -7,6 +9,12 @@ export class PostDbRow {
     created_at: Date;
     updated_at: Date;
 }
+
+export class PostDbRowWithBlogName extends PostDbRow {
+    blog_name: string
+}
+
+// Models
 
 export class PostSqlModel {
     id: number;
@@ -29,22 +37,5 @@ export class PostSqlModel {
             createdAt: row.created_at,
             updatedAt: row.updated_at,
         };
-    }
-}
-
-export class PostDbRowWithBlogName extends PostDbRow {
-    blog_name: string
-}
-
-export class PostSqlModelWithBlogName extends PostSqlModel {
-    blogName: string
-
-    static override mapToModel(
-        row: PostDbRowWithBlogName
-    ): PostSqlModelWithBlogName {
-        return {
-            ...super.mapToModel(row),
-            blogName: row.blog_name
-        }
     }
 }

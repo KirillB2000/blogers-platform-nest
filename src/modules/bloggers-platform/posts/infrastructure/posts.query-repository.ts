@@ -110,4 +110,19 @@ export class PostsQwRepo {
 
         return PostViewModel.mapToView(postDbRowBN)
     }
+
+    async checkPostExistOrFail (
+        postId: number
+    ): Promise<void> {
+        const existArr: {exist: boolean}[] = await this.dataSource.query(
+            `
+                SELECT EXISTS(SELECT 1 FROM POSTS WHERE id=$1)
+            `,
+            [postId]
+        )
+
+        if (!existArr[0].exist) {
+            throw new NotFoundException('Post not found')
+        }
+    }
 } 
