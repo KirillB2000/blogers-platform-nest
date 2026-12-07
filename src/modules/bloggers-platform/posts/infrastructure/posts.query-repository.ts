@@ -152,14 +152,14 @@ export class PostsQwRepo {
     async checkPostExistOrFail (
         postId: number
     ): Promise<void> {
-        const existArr: {exist: boolean}[] = await this.dataSource.query(
+        const existArr: {exists: boolean}[] = await this.dataSource.query(
             `
                 SELECT EXISTS(SELECT 1 FROM POSTS WHERE id=$1)
             `,
             [postId]
         )
 
-        if (!existArr[0].exist) {
+        if (!existArr[0].exists) {
             throw new NotFoundException('Post not found')
         }
     }
