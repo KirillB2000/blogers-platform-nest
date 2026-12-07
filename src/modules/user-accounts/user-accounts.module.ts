@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { SaUsersController } from './api/sa-users.controller.js';
-import { MongooseModule } from '@nestjs/mongoose';
-import { User, UserSchema } from './domain/user.entity.js';
 import { UsersRepository } from './infrastructure/users.repository.js';
 import { UsersQwRepo } from './infrastructure/users.query-repository.js';
 import { AuthController } from './api/auth.controller.js';
@@ -22,7 +20,6 @@ import { UpdatePasswordUseCase } from './application/usecases/update-password.us
 import { UserConfig } from './config/user.config.js';
 import { AuthConfig } from './config/auth.config.js';
 import { SecurityDevicesRepository } from './infrastructure/sercurity-devices.repository.js';
-import { SecurityDevices, SecurityDevicesSchema } from './domain/security-devices.entity.js';
 import { JwtRefreshStrategy } from './guards/refresh/jwt-refresh.strategy.js';
 import { DeleteUserUseCase } from './application/usecases/user/delete-user.usecase.js';
 import { CreateUserUseCase } from './application/usecases/user/create-user.usecase.js';
@@ -54,11 +51,6 @@ const userAuthQueries = [
 
 @Module({
   imports: [
-    MongooseModule.forFeature([
-      { name: User.name, schema: UserSchema },
-      {name: SecurityDevices.name, schema: SecurityDevicesSchema}
-    ]),
-
     JwtModule.registerAsync({
       useFactory: (authConfig: AuthConfig) => {
         return {

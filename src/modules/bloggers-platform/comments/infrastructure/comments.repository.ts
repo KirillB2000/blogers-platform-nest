@@ -1,6 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
-import { Comment, CommentDocument, type CommentModelType } from "../domain/comments.entity.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { CommentDbRow } from "../domain/comment-sql-model.js";
@@ -8,31 +6,9 @@ import { CommentDbRow } from "../domain/comment-sql-model.js";
 @Injectable()
 export class CommentsRepositroy {
     constructor (
-        @InjectModel(Comment.name)
-        private CommentModel: CommentModelType,
         @InjectDataSource()
         private dataSource: DataSource
     ) {}
-
-    async deleteCommentById (
-        commentId: number
-    ): Promise<void> {
-        await this.dataSource.query(
-            `
-                DELETE FROM comments
-                WHERE id=$1
-            `,
-            [commentId]
-        )
-    }
-
-    async findById(
-        commentId: string
-    ): Promise<CommentDocument | null> {
-        const commentDoc = await this.CommentModel.findById(commentId).exec()
-
-        return commentDoc
-    }
 
     async createComment(
         postId: number, 
@@ -49,6 +25,18 @@ export class CommentsRepositroy {
         )
 
         return commentsDbRows[0].id
+    }
+
+    async deleteCommentById(
+        commentId: number
+    ): Promise<void> {
+        await this.dataSource.query(
+            `
+                DELETE FROM comments
+                WHERE id=$1
+            `,
+            [commentId]
+        )
     }
 
     async findCommentsUserIdById (

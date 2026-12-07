@@ -1,5 +1,3 @@
-import { InjectModel } from "@nestjs/mongoose";
-import { LikeStatusComment, LikeStatusCommentDocument, type LikeStatusCommentModelType } from "../domain/comment-like-status.entity.js";
 import { CommentLikeStatusDbRow, CommentLikeStatusModel } from "../domain/comment-like-status-model.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
@@ -8,19 +6,9 @@ import { LikeStatus } from "../../../../core/types/like-statuses.js";
 
 export class CommentsLikeStatusRepository {
     constructor (
-        @InjectModel(LikeStatusComment.name)
-        private LikeStatusModel: LikeStatusCommentModelType,
-
         @InjectDataSource()
         private dataSource: DataSource
     ) {}
-
-
-    async save (
-        likeStatusDocument: LikeStatusCommentDocument
-    ) {
-        likeStatusDocument.save()
-    }
 
     async findLikeStatusForSpecificComment (
         userId: number,
@@ -39,15 +27,6 @@ export class CommentsLikeStatusRepository {
         const commentLikeStatusDbRow = commentLikeStatusDbRowArr[0] ? commentLikeStatusDbRowArr[0] : null
 
         return commentLikeStatusDbRow ? CommentLikeStatusModel.mapToModel(commentLikeStatusDbRow) : null
-    }
-
-    async deleteLikeStatus(
-        userId: string, 
-        commentId: string
-    ): Promise<void> {
-        await this.LikeStatusModel.deleteOne(
-            { userId, commentId }
-        )
     }
 
     async createLikeStatusInfo(

@@ -6,6 +6,7 @@ import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { UsersSortBy, usersSortColumnsMap } from "../api/inputDto/users-sort-by.js";
 import { SortDirection } from "../../../core/dto/base.query-params.input-dto.js";
+import { UserDbRow, UserForViewDbRow } from "../domain/user-sql-model.js";
 
 
 export class UsersQwRepo {
@@ -79,7 +80,7 @@ export class UsersQwRepo {
         
         const safeSortDirection = sortDirection === SortDirection.Asc ? 'asc' : 'desc';
         
-        const usersRows = await this.dataSource.query(
+        const usersRows: UserForViewDbRow[] = await this.dataSource.query(
             `
             SELECT id, login, email, created_at
             FROM "users"
@@ -102,14 +103,7 @@ export class UsersQwRepo {
         )
         const totalCount = totalCountArr[0].count
         
-        const items: UserViewDto[] = usersRows.map((userRow: any) => {
-            return {
-                id: userRow.id.toString(),
-                login: userRow.login,
-                email: userRow.email,
-                createdAt: userRow.created_at 
-            }
-        })
+        const items: UserViewDto[] = usersRows.map((userRow: UserForViewDbRow) => UserViewDto.mapToView(userRow))
 
         return UsersPaginatedViewDto.mapToView({
             items,

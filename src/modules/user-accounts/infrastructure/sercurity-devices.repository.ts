@@ -1,6 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
-import { SecurityDevices, SecurityDevicesDocument, type SercurityDevicesModelType } from "../domain/security-devices.entity.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { SessionDbRow, SessionSqlModel } from "../domain/sessions-model.js";
@@ -10,15 +8,9 @@ import { SessionDbRow, SessionSqlModel } from "../domain/sessions-model.js";
 export class SecurityDevicesRepository {
 
     constructor (
-        @InjectModel(SecurityDevices.name)
-        private SecurityDevicesModel: SercurityDevicesModelType,
         @InjectDataSource() 
         private dataSource: DataSource
     ) {}
-
-    async save (securityDevicesDoc: SecurityDevicesDocument) {
-        await securityDevicesDoc.save()
-    }
 
     async createSession (
         userId: number,
@@ -62,12 +54,6 @@ export class SecurityDevicesRepository {
         deviceId: string, 
         issuedAt: number
     ): Promise<boolean> {
-        // const deletedInfo = await this.SecurityDevicesModel.deleteOne (
-        //     { userId, deviceId, lastActiveDate: issuedAt }
-        // )
-
-        // return deletedInfo.deletedCount > 0
-
         const [, deletedCount] = await this.dataSource.query(
             `
                 DELETE FROM sessions
@@ -95,10 +81,6 @@ export class SecurityDevicesRepository {
     async findByDeviceId (
         deviceIdParam: string
     ): Promise<SessionDbRow | null> {
-        // const secDevDoc = await this.SecurityDevicesModel.findOne ({deviceId: deviceIdParam}).lean() // Check lean if tests crashed
-
-        // return secDevDoc
-
         const sessionsDbRows: SessionDbRow[] = await this.dataSource.query(
             `
                 SELECT *

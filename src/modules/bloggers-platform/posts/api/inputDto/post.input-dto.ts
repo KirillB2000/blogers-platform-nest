@@ -1,4 +1,4 @@
-import { IsMongoId, IsNotEmpty, IsNumber, IsString, MaxLength } from "class-validator"
+import { IsNotEmpty, IsNumber, IsString, MaxLength } from "class-validator"
 import { Trim } from "../../../../../core/decorators/trim-transform.decorator.js"
 import { postRestrictions } from "../../domain/posts.entity.js"
 

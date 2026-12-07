@@ -12,6 +12,13 @@ export class UserDbRow {
     recovery_expiration_date: Date | null
 }
 
+export class UserForViewDbRow {
+    id: string
+    login: string
+    email: string
+    created_at: Date
+}
+
 export class UserSqlModel {
     id: number
     login: string

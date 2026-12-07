@@ -1,6 +1,4 @@
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
-import { InjectModel } from "@nestjs/mongoose";
-import { User } from "../../../domain/user.entity.js";
 import { UsersRepository } from "../../../infrastructure/users.repository.js";
 import { PasswordService } from "../../adapters/password.service.js";
 import { CreateUserAppDto } from "../../dto/create-user.app-dto.js";

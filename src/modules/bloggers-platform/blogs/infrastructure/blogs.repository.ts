@@ -1,23 +1,14 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
-import { Blog, BlogDocument, type BlogModelType } from "../domain/blogs.entity.js";
+import { Injectable } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { BlogDbRow, BlogSqlModel } from "../domain/blog-sql-model.js";
 
 @Injectable()
 export class BlogsRepository {
-    constructor(
-        @InjectModel(Blog.name)
-        private BlogModel: BlogModelType,
-        
+    constructor(        
         @InjectDataSource() 
         private dataSource: DataSource
     ) {}
-
-    async save(blogDoc: BlogDocument) {
-        await blogDoc.save()
-    }
 
     async createBlog (
         name: string,

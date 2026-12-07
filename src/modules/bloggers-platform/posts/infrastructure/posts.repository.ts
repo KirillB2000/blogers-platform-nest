@@ -1,6 +1,4 @@
-import { InjectModel } from "@nestjs/mongoose";
-import { Post, PostDocument, type PostModelType } from "../domain/posts.entity.js";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { PostDbRow } from "../domain/post-sql-model.js";
@@ -8,24 +6,9 @@ import { PostDbRow } from "../domain/post-sql-model.js";
 @Injectable()
 export class PostsRepository {
     constructor (
-        @InjectModel(Post.name)
-        private PostModel: PostModelType,
-
         @InjectDataSource()
         private dataSource: DataSource
     ) {}
-
-    async save (postDoc: PostDocument) {
-        await postDoc.save()
-    }
-
-    async findById (
-        id: string
-    ): Promise<PostDocument | null> {
-        const postDoc = await this.PostModel.findById(id)
-
-        return postDoc
-    }
 
     async deleteById (
         blogId: number,
