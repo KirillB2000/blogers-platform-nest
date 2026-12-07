@@ -1,16 +1,14 @@
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { LikeStatus } from "../../../../../core/types/like-statuses.js";
 import { PostsRepository } from "../../infrastructure/posts.repository.js";
-import { Inject, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { UsersRepository } from "../../../../user-accounts/infrastructure/users.repository.js";
 import { LikeStatusPostsRepository } from "../../infrastructure/posts-like-status.repository.js";
-import { InjectModel } from "@nestjs/mongoose";
-import { LikeStatusPosts, type LikeStatusPostsModelType } from "../../domain/posts-like-status.entity.js";
 
 export class UpdatePostLikeStatusCommand {
     constructor (
-        public userId: string,
-        public postId: string,
+        public userId: number,
+        public postId: number,
         public newStatus: LikeStatus
     ) {
 
@@ -20,8 +18,6 @@ export class UpdatePostLikeStatusCommand {
 @CommandHandler(UpdatePostLikeStatusCommand)
 export class UpdatePostLikeStatusUseCase implements ICommandHandler<UpdatePostLikeStatusCommand, void> {
     constructor (
-        @InjectModel(LikeStatusPosts.name)
-        private LikeStatusPostsModel: LikeStatusPostsModelType,
         private postsRepository: PostsRepository,
         private usersRepository: UsersRepository,
         private likeStatusPostsRepository: LikeStatusPostsRepository
@@ -34,37 +30,42 @@ export class UpdatePostLikeStatusUseCase implements ICommandHandler<UpdatePostLi
     ): Promise<void> {
         const { userId, postId, newStatus } = command
 
-        const user = await this.usersRepository.findById(userId)
+        let likesDelta = 0
+        let dislikesDelta = 0
+
+        const user = await this.usersRepository.checkUserExist(userId)
 
         if (!user) {
             throw new UnauthorizedException('Unauthorized')
         }
 
-        const login = user.login
+        const postExist = await this.postsRepository.postExistence(postId)
 
-        const post = await this.postsRepository.findById(postId)
-
-        if (!post) {
+        if (!postExist) {
             throw new NotFoundException('Post not found')
         }
 
-        let likeStatusPostDoc = await this.likeStatusPostsRepository.findLikeStatusForSpecificPost(userId, postId)
+        let postLikeStatusSqlModel = await this.likeStatusPostsRepository.findLikeStatusForSpecificPost(userId, postId)
 
-        const oldStatus = likeStatusPostDoc ? likeStatusPostDoc.myStatus : LikeStatus.None
+        const oldStatus = postLikeStatusSqlModel ? postLikeStatusSqlModel.myStatus : LikeStatus.None
 
         if (newStatus === oldStatus) return
 
-        if (newStatus === LikeStatus.None) {
-            await this.likeStatusPostsRepository.deleteLikeStatusForSpecificPost(userId, postId)
+        if (!postLikeStatusSqlModel) {
+            await this.likeStatusPostsRepository.createLikeStatusInfo(userId, postId, newStatus)
         } else {
-            if (!likeStatusPostDoc) {
-                likeStatusPostDoc = this.LikeStatusPostsModel.createInstance({login, myStatus: newStatus, postId, userId})
-            }
-            likeStatusPostDoc.myStatus = newStatus
-            await this.likeStatusPostsRepository.save(likeStatusPostDoc)
+            await this.likeStatusPostsRepository.updateLikeStatusInfo(userId, postId, newStatus)
         }
 
-        post.updateLikeCounters(oldStatus, newStatus)
-        await this.postsRepository.save(post)
+        // Update likes count in comment table
+
+        if (oldStatus === LikeStatus.Like) likesDelta--;
+        if (oldStatus === LikeStatus.Dislike) dislikesDelta--;
+
+        if (newStatus === LikeStatus.Like) likesDelta++;
+        if (newStatus === LikeStatus.Dislike) dislikesDelta++;
+
+
+        await this.postsRepository.updateLikesCount(postId, likesDelta, dislikesDelta)
     }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Get, Query, Put, HttpStatus, HttpCode, UseGuards, NotFoundException, ParseIntPipe } from '@nestjs/common';
+import { Body, Controller, Param, Post, Get, Query, Put, HttpStatus, HttpCode, UseGuards, ParseIntPipe } from '@nestjs/common';
 import { PostsQwRepo } from '../infrastructure/posts.query-repository.js';
 import { PostViewModel } from './viewDto/post.view-dto.js';
 import { GetPostsQueryParams } from './inputDto/get-posts-query-params.input-dto.js';
@@ -6,7 +6,6 @@ import { PostsPagindatedViewDto } from './viewDto/posts.paginated.view-dto.js';
 import { GetCommentQueryParams } from '../../comments/api/inputDto/get-comments-qury-params.input-dto.js';
 import { CommentsPaginatedViewDto } from '../../comments/api/viewDto/comments.paginated.view-dto.js';
 import { CommentsQwRepo } from '../../comments/infrastructure/comments.query-repository.js';
-import { PostsRepository } from '../infrastructure/posts.repository.js';
 import { CommandBus } from '@nestjs/cqrs';
 import { JwtAuthGuard } from '../../../user-accounts/guards/bearer/jwt-auth.guard.js';
 import { CommentInputModel } from '../../comments/api/inputDto/create-comment.input-dto.js';
@@ -89,10 +88,10 @@ export class PostsController {
     @HttpCode(HttpStatus.NO_CONTENT)
     async updateLikeSpecPost (
         @ExtractUserFromRequest() user: UserContextDto,
-        @Param('postId') postId: string,
+        @Param('postId', ParseIntPipe) postId: number,
         @Body() body: LikeInputModel
     ) {
         const userId = user.id
-        await this.commandBus.execute<UpdatePostLikeStatusCommand, void>(new UpdatePostLikeStatusCommand('' + userId, postId, body.likeStatus)) // TODO: to fix when migrate to SQL
+        await this.commandBus.execute<UpdatePostLikeStatusCommand, void>(new UpdatePostLikeStatusCommand(userId, postId, body.likeStatus))
     }
 }

@@ -97,4 +97,21 @@ export class PostsRepository {
 
         return affectedRows > 0
     }
+
+    async updateLikesCount(
+        postId: number, 
+        likesDelta: number, 
+        dislikesDelta: number
+    ): Promise<void> {
+        await this.dataSource.query(
+            `
+                UPDATE posts
+                SET likes_count = likes_count + $2,
+                    dislikes_count = dislikes_count + $3,
+                    updated_at=NOW()
+                WHERE id=$1
+            `,
+            [postId, likesDelta, dislikesDelta]
+        )
+    }
 }

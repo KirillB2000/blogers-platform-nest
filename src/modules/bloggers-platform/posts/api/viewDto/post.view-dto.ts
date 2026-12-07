@@ -1,6 +1,7 @@
 import { LikeStatus } from "../../../../../core/types/like-statuses.js"
-import { PostDbRowWithBlogName } from "../../domain/post-sql-model.js"
+import { PostDbRowWithBlogNameAndMyStatus } from "../../domain/post-sql-model.js"
 import { ExtendedLikesInfoViewModel } from "./extendedLikes.view-dto.js"
+import { LikeDetailsViewModel } from "./likeDetails.view-dto.js"
 
 export class PostViewModel {
     id: string
@@ -13,9 +14,8 @@ export class PostViewModel {
     extendedLikesInfo: ExtendedLikesInfoViewModel
 
     static mapToView (
-        postSqlRowBN: PostDbRowWithBlogName,
-        //myStatus: LikeStatus,
-        //newestLikes: LikeDetailsViewModel[] | []
+        postSqlRowBN: PostDbRowWithBlogNameAndMyStatus,
+        newestLikes: LikeDetailsViewModel[]
     ) {
         const postViewM = new PostViewModel()
 
@@ -27,10 +27,10 @@ export class PostViewModel {
         postViewM.blogName = postSqlRowBN.blog_name
         postViewM.createdAt = postSqlRowBN.created_at
         postViewM.extendedLikesInfo = {
-            dislikesCount: 0,
-            likesCount: 0,
-            myStatus: LikeStatus.None,
-            newestLikes: []
+            dislikesCount: postSqlRowBN.dislikes_count,
+            likesCount: postSqlRowBN.likes_count,
+            myStatus: postSqlRowBN.my_status ?? LikeStatus.None,
+            newestLikes: newestLikes
         }
 
         return postViewM

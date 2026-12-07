@@ -1,6 +1,4 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
-import { User, UserDocument, type UserModelType } from "../domain/user.entity.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { UserDbRow, UserSqlModel } from "../domain/user-sql-model.js";
@@ -8,13 +6,8 @@ import { UserDbRow, UserSqlModel } from "../domain/user-sql-model.js";
 @Injectable()
 export class UsersRepository {
     constructor(
-        @InjectModel(User.name) private UserModel: UserModelType,
         @InjectDataSource() private dataSource: DataSource
     ) {}
-    
-    async save(user: UserDocument) {
-        await user.save();
-    }
 
     async createUserByAdmin (
         login: string,
@@ -79,14 +72,6 @@ export class UsersRepository {
         console.log(deletedRows) 
 
         return deletedRows.length > 0
-    }
-
-    async findById (
-        id: string
-    ): Promise<UserDocument | null> {
-        const userDoc = await this.UserModel.findOne({_id: id}).lean()
-
-        return userDoc
     }
 
 
