@@ -1,6 +1,7 @@
 // Db rows
 
 import { LikeStatus } from "../../../../core/types/like-statuses.js";
+import { LikeDetailsViewModel } from "../api/viewDto/likeDetails.view-dto.js";
 
 export class PostDbRow {
     id: number;
@@ -18,9 +19,10 @@ export class PostDbRowWithBlogName extends PostDbRow {
     blog_name: string
 }
 
-export class PostDbRowWithBlogNameAndMyStatus extends PostDbRow {
+export class PostDbRowWithJsonNewestLikes extends PostDbRow {
     blog_name: string
     my_status: LikeStatus | null
+    newest_likes: LikeDetailsViewModel[]
 }
 
 // Models

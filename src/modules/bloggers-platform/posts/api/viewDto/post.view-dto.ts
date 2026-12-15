@@ -1,7 +1,6 @@
 import { LikeStatus } from "../../../../../core/types/like-statuses.js"
-import { PostDbRowWithBlogNameAndMyStatus } from "../../domain/post-sql-model.js"
+import { PostDbRowWithJsonNewestLikes } from "../../domain/post-sql-model.js"
 import { ExtendedLikesInfoViewModel } from "./extendedLikes.view-dto.js"
-import { LikeDetailsViewModel } from "./likeDetails.view-dto.js"
 
 export class PostViewModel {
     id: string
@@ -14,8 +13,7 @@ export class PostViewModel {
     extendedLikesInfo: ExtendedLikesInfoViewModel
 
     static mapToView (
-        postSqlRowBN: PostDbRowWithBlogNameAndMyStatus,
-        newestLikes: LikeDetailsViewModel[]
+        postSqlRowBN: PostDbRowWithJsonNewestLikes
     ) {
         const postViewM = new PostViewModel()
 
@@ -30,7 +28,7 @@ export class PostViewModel {
             dislikesCount: postSqlRowBN.dislikes_count,
             likesCount: postSqlRowBN.likes_count,
             myStatus: postSqlRowBN.my_status ?? LikeStatus.None,
-            newestLikes: newestLikes
+            newestLikes: postSqlRowBN.newest_likes.map(likeInf => ({...likeInf, addedAt: new Date(likeInf.addedAt)})) // Serialize timestamp from db to correct data format (because of json aggregation function can't serialize it in db) 
         }
 
         return postViewM
