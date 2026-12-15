@@ -2,12 +2,10 @@ import { HttpStatus, INestApplication } from "@nestjs/common";
 import { CommentViewModel } from "../../src/modules/bloggers-platform/comments/api/viewDto/comments.view-dto.js";
 import request from 'supertest'
 
-export class CommentsTestsHelpers {
+export class CommentTestsHelpers {
     constructor(
         private app: INestApplication,
     ) {}
-
-    // STATIC DTO METHODS
 
     // DEFAULT METHODS
 

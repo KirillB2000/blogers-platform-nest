@@ -40,7 +40,7 @@ export class UsersRepository {
         confirmationCode: string,
         expirationDate: Date
     ): Promise<void> {
-        const createdUserRow = await this.dataSource.query(
+        await this.dataSource.query(
             `
             INSERT INTO users (
                 login,
@@ -68,8 +68,6 @@ export class UsersRepository {
             `,
             [id]
         )
-
-        console.log(deletedRows) 
 
         return deletedRows.length > 0
     }

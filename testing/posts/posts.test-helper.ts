@@ -1,10 +1,10 @@
 import { HttpStatus, INestApplication } from "@nestjs/common";
-import { PostInputModel } from "../../src/modules/bloggers-platform/posts/api/inputDto/post.input-dto.js";
-import { BasicAuthTest } from "../utils/basicAuthTest.js";
+import { BasicAuthTest } from "../utils/basic-auth-test.js";
 import request from 'supertest'
 import { CommentInputModel } from "../../src/modules/bloggers-platform/comments/api/inputDto/create-comment.input-dto.js";
 import { PostViewModel } from "../../src/modules/bloggers-platform/posts/api/viewDto/post.view-dto.js";
 import { CommentViewModel } from "../../src/modules/bloggers-platform/comments/api/viewDto/comments.view-dto.js";
+import { BlogPostInputModel } from "../../src/modules/bloggers-platform/blogs/api/inputDto/blog-post.input-dto.js";
 
 export class PostTestsHelpers {
     constructor (
@@ -14,17 +14,15 @@ export class PostTestsHelpers {
 
     // STATIC DTO METHODS
 
-    static createPostDtoDefault (
+    createPostDtoDefault (
         title: string,
         shortDescription: string,
         content: string,
-        blogId: string
-    ): PostInputModel {
+    ): BlogPostInputModel {
         return {
             title,
             shortDescription,
-            content,
-            blogId
+            content
         }
     }
 
@@ -44,17 +42,16 @@ export class PostTestsHelpers {
         content: string,
         blogId: string
     ): Promise<PostViewModel> {
-        const dto = PostTestsHelpers.createPostDtoDefault(
+        const dto = this.createPostDtoDefault(
             title,
             shortDescription,
-            content,
-            blogId
+            content
         )
 
         const basicAuthToken = this.basicAuthTest.generateBasicAuthToken()
 
         const response = await request(this.app.getHttpServer())
-            .post('/posts')
+            .post(`/sa/blogs/${blogId}/posts`)
             .set('Authorization', basicAuthToken)
             .send(dto)
             .expect(HttpStatus.CREATED)

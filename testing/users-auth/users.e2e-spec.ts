@@ -1,55 +1,31 @@
-import { INestApplication } from "@nestjs/common"
-import { Test, TestingModule } from "@nestjs/testing"
-import { Connection } from "mongoose"
+import { HttpStatus, INestApplication } from "@nestjs/common"
 import { App } from "supertest/types.js"
-import { AppModule } from "../../src/app.module.js"
-import { getConnectionToken } from "@nestjs/mongoose"
 import request from 'supertest';
-import { appSetup } from "../../src/setup/app.setup.js"
-import { BasicAuthTest } from "../utils/basicAuthTest.js"
-import { CoreConfig } from "../../src/core/core.config.js"
+import { BasicAuthTest } from "../utils/basic-auth-test.js"
+import { initTestsSettings } from "../utils/init-settings.js"
+import { Server } from "http";
 
 describe('UsersController (e2e)', () => {
     let app: INestApplication<App>
-    let connection: Connection
     let basicAuthTest: BasicAuthTest
+    let httpServer: Server
 
     beforeAll(async () => {
-        const moduleFixture: TestingModule = await Test.createTestingModule({
-            imports: [AppModule],
-        }).compile()
-
-        app = moduleFixture.createNestApplication()
-        appSetup(app)
-        await app.init()
-
-        const coreModule = app.get<CoreConfig>(CoreConfig)
-
-        basicAuthTest = new BasicAuthTest(coreModule)
-
-        // Подключение к БД
-        connection = moduleFixture.get<Connection>(getConnectionToken())
+        ({ basicAuthTest, app, httpServer } = await initTestsSettings())
     })
 
     beforeEach(async () => {
         // Очистка всех коллекций перед каждым тестом для изоляции
-        if (connection.db) {
-            const collections = await connection.db.listCollections().toArray()
-
-            for (const collection of collections) {
-                await connection.db.collection(collection.name).deleteMany({})
-            }
-        }
+        await request(httpServer).delete('/testing/all-data').expect(HttpStatus.NO_CONTENT)
     })
 
     afterAll(async () => {
         await app.close()
-        await connection.close()
     })
 
-    it('/users (POST) should create user with input data', async () => {
+    it('/sa/users (POST) should create user with input data', async () => {
         const response = await request(app.getHttpServer())
-            .post('/users')
+            .post('/sa/users')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .send({
                 login: 'fTestUser',
@@ -58,7 +34,7 @@ describe('UsersController (e2e)', () => {
             })
 
         await request(app.getHttpServer())
-            .post('/users')
+            .post('/sa/users')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .send({
                 login: 'fTestUser2',
@@ -71,10 +47,10 @@ describe('UsersController (e2e)', () => {
         expect(response.body.email).toBe('firstTU@example.com')
     })
 
-    it('/users (GET) should retrieve all users', async () => {
+    it('/sa/users (GET) should retrieve all users', async () => {
         // Create two users before getting them
         const res1 = await request(app.getHttpServer())
-            .post('/users')
+            .post('/sa/users')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .send({
                 login: 'fTestUser',
@@ -84,7 +60,7 @@ describe('UsersController (e2e)', () => {
         expect(res1.status).toBe(201)
 
         const res2 = await request(app.getHttpServer())
-            .post('/users')
+            .post('/sa/users')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .send({
                 login: 'fTestUser2',
@@ -94,7 +70,7 @@ describe('UsersController (e2e)', () => {
         expect(res2.status).toBe(201)
 
         const response = await request(app.getHttpServer())
-            .get('/users?pageNumber=1&pageSize=2')
+            .get('/sa/users?pageNumber=1&pageSize=2')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
 
         expect(response.body.items.length).toBe(2)
@@ -103,10 +79,10 @@ describe('UsersController (e2e)', () => {
 
     })
 
-    it('/users/:id (DELETE) should delete user by id', async () => {
+    it('/sa/users/:id (DELETE) should delete user by id', async () => {
         // Create two users before deleting
         const res1 = await request(app.getHttpServer())
-            .post('/users')
+            .post('/sa/users')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .send({
                 login: 'fTestUser',
@@ -116,7 +92,7 @@ describe('UsersController (e2e)', () => {
         expect(res1.status).toBe(201)
 
         const res2 = await request(app.getHttpServer())
-            .post('/users')
+            .post('/sa/users')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .send({
                 login: 'fTestUser2',
@@ -126,7 +102,7 @@ describe('UsersController (e2e)', () => {
         expect(res2.status).toBe(201)
 
         const responseBeforeDelete = await request(app.getHttpServer())
-            .get('/users?pageNumber=1&pageSize=2')
+            .get('/sa/users?pageNumber=1&pageSize=2')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
 
         expect(responseBeforeDelete.body.items.length).toBe(2)
@@ -137,17 +113,17 @@ describe('UsersController (e2e)', () => {
         const user2Id = responseBeforeDelete.body.items[1].id
 
         await request(app.getHttpServer())
-            .delete(`/users/${user1Id}`)
+            .delete(`/sa/users/${user1Id}`)
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .expect(204)
 
         await request(app.getHttpServer())
-            .delete(`/users/${user2Id}`)
+            .delete(`/sa/users/${user2Id}`)
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
             .expect(204)
 
         const responseAfterDelete = await request(app.getHttpServer())
-            .get('/users?pageNumber=1&pageSize=2')
+            .get('/sa/users?pageNumber=1&pageSize=2')
             .set('Authorization', basicAuthTest.generateBasicAuthToken())
 
         expect(responseAfterDelete.body.items.length).toBe(0)

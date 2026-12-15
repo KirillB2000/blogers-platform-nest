@@ -5,7 +5,7 @@ import { BlogsPaginatedViewDto } from "../api/viewDto/blogs.paginated.view-dto.j
 import { BlogDbRow } from "../domain/blog-sql-model.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
-import { BlogsSortBy, blogSortColumnsMap } from "../api/inputDto/blogs-sort-by.js";
+import { blogSortColumnsMap } from "../api/inputDto/blogs-sort-by.js";
 import { SortDirection } from "../../../../core/dto/base.query-params.input-dto.js";
 
 @Injectable()

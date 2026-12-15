@@ -6,7 +6,6 @@ import { CreateBlogCommand } from '../application/usecases/create-blog.usecase.j
 import { CommandBus } from '@nestjs/cqrs';
 import { PostsQwRepo } from '../../posts/infrastructure/posts.query-repository.js';
 import { BlogsQwRepo } from '../infrastructure/blogs.query-repository.js';
-import { BlogsRepository } from '../infrastructure/blogs.repository.js';
 import { GetBlogsQueryParams } from './inputDto/get-blogs-query-params.input-dto.js';
 import { BlogsPaginatedViewDto } from './viewDto/blogs.paginated.view-dto.js';
 import { UpdateBlogCommand } from '../application/usecases/update-blog.usecase.js';
@@ -15,13 +14,11 @@ import { PostInputModel } from '../../posts/api/inputDto/post.input-dto.js';
 import { PostViewModel } from '../../posts/api/viewDto/post.view-dto.js';
 import { CreatePostCommand } from '../../posts/application/usecases/create-post.usecase.js';
 import { BlogPostInputModel } from './inputDto/blog-post.input-dto.js';
-import { JwtOptionalAuthGuard } from '../../../user-accounts/guards/bearer/jwt-optional-auth.guard.js';
 import { ExtractOptionalUser } from '../../../user-accounts/guards/decorators/param/extract-user-from-request-optional.js';
 import { UserContextDto } from '../../../user-accounts/guards/dto/user-context.dto.js';
 import { GetPostsQueryParams } from '../../posts/api/inputDto/get-posts-query-params.input-dto.js';
 import { PostsPagindatedViewDto } from '../../posts/api/viewDto/posts.paginated.view-dto.js';
 import { UpdatePostCommand } from '../../posts/application/usecases/update-post.usecase.js';
-import { id } from 'date-fns/locale';
 import { DeletePostCommand } from '../../posts/application/usecases/delete-post.usecase.js';
 
 @Controller('sa/blogs')
@@ -33,7 +30,7 @@ export class SaBlogsController {
 
 
         private commandBus: CommandBus
-    ) { }
+    ) {}
 
     @UseGuards(BasicAuthGuard)
     @Post()

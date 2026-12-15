@@ -1,9 +1,9 @@
-import { HttpStatus, INestApplication } from "@nestjs/common";
+import { INestApplication } from "@nestjs/common";
 import { DevicesViewModel } from "../../src/modules/user-accounts/api/viewDto/devices.view-dto.js";
-import request, { Response } from 'supertest'
+import request from 'supertest'
 
 
-export class SecurityDevicesTestHelper {
+export class SecurityDeviceTestsHelper {
     constructor(
         private app: INestApplication,
     ) {}

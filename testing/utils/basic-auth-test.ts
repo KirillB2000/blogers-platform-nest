@@ -1,5 +1,7 @@
+import { Injectable } from "@nestjs/common";
 import { CoreConfig } from "../../src/core/core.config.js";
 
+@Injectable()
 export class BasicAuthTest {
 
     constructor (

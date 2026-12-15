@@ -1,63 +1,28 @@
 import { INestApplication } from "@nestjs/common"
-import { getConnectionToken } from "@nestjs/mongoose"
-import { TestingModule, Test } from "@nestjs/testing"
-import { Connection } from "mongoose"
 import { App } from "supertest/types.js"
-import { AppModule } from "../../src/app.module.js"
-import { CoreConfig } from "../../src/core/core.config.js"
-import { appSetup } from "../../src/setup/app.setup.js"
-import { BasicAuthTest } from "../utils/basicAuthTest.js"
-import { UserAuthTestHelper } from "./user-auth.test-helper.js"
-import { SecurityDevicesTestHelper } from "./security-devices.test-helper.js"
+import { UserAuthTestsHelper } from "./user-auth.test-helper.js"
+import { SecurityDeviceTestsHelper } from "./security-devices.test-helper.js"
+import { initTestsSettings } from "../utils/init-settings.js"
 
 describe('SecurityDevicesController (e2e)', () => {
     let app: INestApplication<App>
-    let connection: Connection
-    let authTestHelper: UserAuthTestHelper
-    let securityDevicesTestHelper: SecurityDevicesTestHelper
+    let userAuthTestsHelper: UserAuthTestsHelper
+    let securityDevicesTestHelper: SecurityDeviceTestsHelper
 
     beforeAll(async () => {
-        const moduleFixture: TestingModule = await Test.createTestingModule({
-            imports: [AppModule]
-        }).compile()
-
-        app = moduleFixture.createNestApplication()
-        appSetup(app)
-        await app.init()
-
-        connection = moduleFixture.get<Connection>(getConnectionToken())
-
-        // Очистка всех коллекций в тестовой БД
-        if (connection.db) {
-            const collections = await connection.db.listCollections().toArray()
-
-            for (const collection of collections) {
-                await connection.db.collection(collection.name).deleteMany({})
-            }
-        }
-
-        const coreModule = app.get<CoreConfig>(CoreConfig)
-
-        authTestHelper = new UserAuthTestHelper(app, new BasicAuthTest(coreModule))
-        securityDevicesTestHelper = new SecurityDevicesTestHelper(app)
+        ({ app, userAuthTestsHelper, securityDevicesTestHelper } = await initTestsSettings())
     })
 
     afterAll(() => {
-        connection.close()
         app.close()
     })
 
     it('security/devices (GET) Get devices list', async () => {
-        await authTestHelper.registerUserDefault('testLogin', '123123123', 'testLogin@example.com')
+        await userAuthTestsHelper.registerUserDefault('testLogin', '123123123', 'testLogin@example.com')
 
-        const loginResponse = await authTestHelper.loginUserDefault('testLogin', '123123123')
+        const loginResponse = await userAuthTestsHelper.loginUserDefault('testLogin', '123123123')
 
-        const cookies = loginResponse.headers['set-cookie'] as unknown as string[]
-        const refreshTokenCookie = cookies.find(cookie => cookie.startsWith('refreshToken='))
-
-        const refreshToken = refreshTokenCookie?.split(';')[0].split('=')[1]
-
-        const list = await securityDevicesTestHelper.getDevicesList(refreshToken!)
+        const list = await securityDevicesTestHelper.getDevicesList(loginResponse.refreshToken)
 
         expect(list).toHaveLength(1)
     })

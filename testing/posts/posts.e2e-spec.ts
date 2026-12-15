@@ -1,67 +1,37 @@
 import { INestApplication } from "@nestjs/common"
-import { getConnectionToken } from "@nestjs/mongoose"
-import { TestingModule, Test } from "@nestjs/testing"
-import { Connection } from "mongoose"
-import { AppModule } from "../../src/app.module.js"
-import { appSetup } from "../../src/setup/app.setup.js"
 import { PostTestsHelpers } from "./posts.test-helper.js"
-import { BasicAuthTest } from "../utils/basicAuthTest.js"
 import { BlogTestsHelpers } from "../blogs/blogs.test-helper.js"
 import { LikeStatus } from "../../src/core/types/like-statuses.js"
-import { UserAuthTestHelper } from "../users-auth/user-auth.test-helper.js"
+import { UserAuthTestsHelper } from "../users-auth/user-auth.test-helper.js"
 import { JwtService } from "@nestjs/jwt"
+import { initTestsSettings } from "../utils/init-settings.js"
+
 
 describe ('Posts controller (e2e)', () => {
     let app: INestApplication
-    let connection: Connection
 
-    let postTestHelper: PostTestsHelpers
-    let blogsTestHelper: BlogTestsHelpers
-    let userAuthTestHelper: UserAuthTestHelper
+    let postTestsHelper: PostTestsHelpers
+    let blogTestsHelper: BlogTestsHelpers
+    let userAuthTestsHelper: UserAuthTestsHelper
     let jwtService: JwtService
 
     beforeAll(async () => {
-        const moduleFixture: TestingModule = await Test.createTestingModule({
-            imports: [AppModule],
-        }).compile()
-
-        app = moduleFixture.createNestApplication()
-        appSetup(app)
-        await app.init()
-
-        jwtService = app.get<JwtService>(JwtService)
-
-        postTestHelper = new PostTestsHelpers(app, new BasicAuthTest())
-        blogsTestHelper = new BlogTestsHelpers(app, new BasicAuthTest())
-        userAuthTestHelper = new UserAuthTestHelper(app, new BasicAuthTest())
-
-        // Подключение к БД
-        connection = moduleFixture.get<Connection>(getConnectionToken())
-
-
-        // Очистка всех коллекций в тестовой БД
-        if (connection.db) {
-            const collections = await connection.db.listCollections().toArray()
-
-            for (const collection of collections) {
-                await connection.db.collection(collection.name).deleteMany({})
-            }
-        }
+        ({app, postTestsHelper, blogTestsHelper, userAuthTestsHelper, jwtService} = await initTestsSettings())
     })
 
     afterAll(async () => {
-        app.close()
+        await app.close()
     })
 
     it('/posts (POST) should create post with correct input data', async () => {
 
-        const blog = await blogsTestHelper.createBlogDefault(
+        const blog = await blogTestsHelper.createBlogDefault(
             'blogName',
             'some blog descroption',
             'https://www.someSite.com'
         )
 
-        const response = await postTestHelper.createPostDefault(
+        const response = await postTestsHelper.createPostDefault(
             'testTitle',
             'testShortDescr',
             'testConetent',
@@ -86,53 +56,46 @@ describe ('Posts controller (e2e)', () => {
     })
 
     it ('/posts/${postId}/comments (POST) Should create new comment for specific post', async () => {
-        const user = await userAuthTestHelper.createUserDefault(
+        const user = await userAuthTestsHelper.createUserDefault(
             'tComLogin',
             '123123123',
             'tComLogin@example.com'
         )
         
-        const blog = await blogsTestHelper.createBlogDefault(
+        const blog = await blogTestsHelper.createBlogDefault(
             'blogName',
             'some blog descroption',
             'https://www.someSite.com'
         )
 
-        const post = await postTestHelper.createPostDefault(
+        const post = await postTestsHelper.createPostDefault(
             'testTitle',
             'testShortDescr',
             'testContent',
             blog.id
         )
 
-        const token = jwtService.sign(
-            {sub: user.id},
-            {
-                secret: process.env.JWT_ACCESS_SECRET || 'fallback-access-secret',
-                expiresIn: '5m'
-            }
-        )
+        const loginResponse = await userAuthTestsHelper.loginUserDefault(user.email, '123123123')
 
-        const comment = await postTestHelper.createCommentForPostDefault (
+        const comment = await postTestsHelper.createCommentForPostDefault (
             'testContenttestContenttestContenttestContent',
             post.id,
-            token
+            loginResponse.accessToken
         )
 
         expect(comment).toEqual({
             id: expect.any(String),
-            content: expect.any(String),
+            content: 'testContenttestContenttestContenttestContent',
             commentatorInfo: {
                 userId: user.id,
                 userLogin: user.login
             },
             createdAt: expect.any(String),
             likesInfo: {
-                likesCount: comment.likesInfo.likesCount,
-                dislikesCount: comment.likesInfo.dislikesCount,
-                myStatus: comment.likesInfo.myStatus
+                likesCount: 0,
+                dislikesCount: 0,
+                myStatus: LikeStatus.None
             }
         })
-
     })
 })

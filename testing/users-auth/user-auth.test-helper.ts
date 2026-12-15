@@ -1,12 +1,12 @@
-import { HttpCode, HttpStatus, INestApplication } from "@nestjs/common";
+import { HttpStatus, INestApplication } from "@nestjs/common";
 import { UserInputModel } from "../../src/modules/user-accounts/api/inputDto/uesrs.input-dto.js";
 import request, { Response } from 'supertest'
 import { LoginInputModel } from "../../src/modules/user-accounts/api/inputDto/login.input-dto.js";
-import { BasicAuthTest } from "../utils/basicAuthTest.js";
+import { BasicAuthTest } from "../utils/basic-auth-test.js";
 import { UserViewDto } from "../../src/modules/user-accounts/api/viewDto/users.view-dto.js";
-import { set } from "supertest/lib/cookies.js";
+import { LoginSuccessViewModel } from "../../src/modules/user-accounts/api/viewDto/login-success.view-dto.js";
 
-export class UserAuthTestHelper {
+export class UserAuthTestsHelper {
     constructor (
         private app: INestApplication,
         private basicAuthTest: BasicAuthTest
@@ -55,7 +55,7 @@ export class UserAuthTestHelper {
         password: string,
         email: string
     ): Promise<Response> {
-        const dto = UserAuthTestHelper.registerUserInputDtoDefault(login, password, email)
+        const dto = UserAuthTestsHelper.registerUserInputDtoDefault(login, password, email)
 
         const response = await request(this.app.getHttpServer())
             .post('/auth/registration')
@@ -68,15 +68,26 @@ export class UserAuthTestHelper {
     async loginUserDefault (
         loginOrEmail: string,
         password: string
-    ): Promise<Response> {
-        const dto = UserAuthTestHelper.loginUserInputDtoDefault(loginOrEmail, password)
+    ): Promise<{accessToken: string, refreshToken: string}> {
+        const dto = UserAuthTestsHelper.loginUserInputDtoDefault(loginOrEmail, password)
 
         const response = await request(this.app.getHttpServer())
             .post('/auth/login')
             .send(dto)
             .expect(HttpStatus.OK)
 
-        return response
+        const cookies = response.headers['set-cookie'] as unknown as string[]
+        const refreshTokenCookie = cookies.find(cookie => cookie.startsWith('refreshToken='))
+
+        const refreshToken = refreshTokenCookie?.split(';')[0].split('=')[1]
+
+        if(!refreshToken) {
+            throw new Error('Refresh token cookie not found in login response')
+        }
+
+        const { accessToken } = response.body as LoginSuccessViewModel;
+
+        return { accessToken, refreshToken };
     }
 
     async logout(
@@ -93,14 +104,14 @@ export class UserAuthTestHelper {
         password: string,
         email: string
     ): Promise<UserViewDto> {
-        const dto = UserAuthTestHelper.createUserInputDtoDefault(
+        const dto = UserAuthTestsHelper.createUserInputDtoDefault(
             login,
             password,
             email
         )
 
         const response = await request(this.app.getHttpServer())
-            .post('/users')
+            .post('/sa/users')
             .set('Authorization', this.basicAuthTest.generateBasicAuthToken())
             .send(dto)
             expect(HttpStatus.CREATED)
@@ -112,7 +123,7 @@ export class UserAuthTestHelper {
         const basicAuthString = this.basicAuthTest.generateBasicAuthToken()
 
         const userList = await request(this.app.getHttpServer())
-            .get('/users')
+            .get('/sa/users')
             .set('Authorization', basicAuthString)
             .expect(HttpStatus.OK)
 

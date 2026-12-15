@@ -1,7 +1,7 @@
 import { HttpStatus, INestApplication } from "@nestjs/common";
 import request from 'supertest'
 import { BlogInputModel } from "../../src/modules/bloggers-platform/blogs/api/inputDto/blogs.input-dto.js";
-import { BasicAuthTest } from "../utils/basicAuthTest.js";
+import { BasicAuthTest } from "../utils/basic-auth-test.js";
 import { BlogViewModel } from "../../src/modules/bloggers-platform/blogs/api/viewDto/blogs.view-dto.js";
 
 export class BlogTestsHelpers {
@@ -10,7 +10,7 @@ export class BlogTestsHelpers {
         private basicAuthTest: BasicAuthTest
     ) {}
 
-    static createBlogDtoDefault(
+    createBlogDtoDefault (
         name: string,
         description: string,
         websiteUrl: string
@@ -27,11 +27,11 @@ export class BlogTestsHelpers {
         description: string,
         websiteUrl: string
     ): Promise<BlogViewModel> {
-        const dto = BlogTestsHelpers.createBlogDtoDefault(name, description, websiteUrl)
+        const dto = this.createBlogDtoDefault(name, description, websiteUrl)
         const basicAuthToken = this.basicAuthTest.generateBasicAuthToken()
 
         const response = await request(this.app.getHttpServer())
-            .post('/blogs')
+            .post('/sa/blogs')
             .set('Authorization', basicAuthToken)
             .send(dto)
             .expect(HttpStatus.CREATED)
