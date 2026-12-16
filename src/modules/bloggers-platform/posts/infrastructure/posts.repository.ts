@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource } from "typeorm";
+import { DataSource, QueryRunner } from "typeorm";
 import { PostDbRow } from "../domain/post-sql-model.js";
 
 @Injectable()
@@ -84,9 +84,11 @@ export class PostsRepository {
     async updateLikesCount(
         postId: number, 
         likesDelta: number, 
-        dislikesDelta: number
+        dislikesDelta: number,
+        queryRunner?: QueryRunner
     ): Promise<void> {
-        await this.dataSource.query(
+        const executor = queryRunner ?? this.dataSource
+        await executor.query(
             `
                 UPDATE posts
                 SET likes_count = likes_count + $2,

@@ -1,7 +1,7 @@
 import { LikeStatus } from "../../../../core/types/like-statuses.js";
 import { PostLikeStatusDbRow, PostLikeStatusSqlModel } from "../domain/post-like-status-model.js";
 import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource } from "typeorm";
+import { DataSource, QueryRunner } from "typeorm";
 
 
 export class LikeStatusPostsRepository {
@@ -12,9 +12,11 @@ export class LikeStatusPostsRepository {
 
     async findLikeStatusForSpecificPost(
         userId: number, 
-        postId: number
+        postId: number,
+        queryRunner?: QueryRunner
     ): Promise<PostLikeStatusSqlModel | null> {
-        const PostLikeStatusDbRowArray: PostLikeStatusDbRow[] = await this.dataSource.query(
+        const executor = queryRunner ?? this.dataSource
+        const PostLikeStatusDbRowArray: PostLikeStatusDbRow[] = await executor.query(
             `
                 SELECT *
                 FROM posts_like_status
@@ -31,9 +33,11 @@ export class LikeStatusPostsRepository {
     async createLikeStatusInfo(
         userId: number, 
         postId: number, 
-        newStatus: LikeStatus
+        newStatus: LikeStatus,
+        queryRunner?: QueryRunner
     ): Promise<void> {
-        await this.dataSource.query(
+        const executor = queryRunner ?? this.dataSource
+        await executor.query(
             `
                 INSERT INTO posts_like_status (user_id, post_id, my_status)
                     VALUES ($1, $2, $3)
@@ -45,9 +49,11 @@ export class LikeStatusPostsRepository {
     async updateLikeStatusInfo(
         userId: number, 
         postId: number, 
-        newStatus: LikeStatus
+        newStatus: LikeStatus,
+        queryRunner?: QueryRunner
     ): Promise<void> {
-        await this.dataSource.query(
+        const executor = queryRunner ?? this.dataSource
+        await executor.query(
             `
                 UPDATE posts_like_status
                 SET my_status=$3,
