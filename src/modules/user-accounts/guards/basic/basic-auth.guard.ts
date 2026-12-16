@@ -8,9 +8,7 @@ export class BasicAuthGuard implements CanActivate {
 
     constructor (
         private coreConfig: CoreConfig
-    ) {
-
-    }
+    ) {}
     
     canActivate(
         context: ExecutionContext,
@@ -37,7 +35,7 @@ export class BasicAuthGuard implements CanActivate {
             const credentials = Buffer.from(token, 'base64').toString('utf-8')
             const [username, password] = credentials.split(':')
             
-            if (username !== this.coreConfig.adminUsername && password !== this.coreConfig.adminPassword) {
+            if (username !== this.coreConfig.adminUsername || password !== this.coreConfig.adminPassword) {
                 throw new UnauthorizedException('Unauthorized')
             }
     

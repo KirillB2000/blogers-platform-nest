@@ -9,6 +9,7 @@ import { PostsQwRepo } from '../../posts/infrastructure/posts.query-repository.j
 import { JwtOptionalAuthGuard } from '../../../user-accounts/guards/bearer/jwt-optional-auth.guard.js';
 import { ExtractUserFromRequest } from '../../../user-accounts/guards/decorators/param/extract-user-from-request.js';
 import { UserContextDto } from '../../../user-accounts/guards/dto/user-context.dto.js';
+import { ExtractOptionalUser } from '../../../user-accounts/guards/decorators/param/extract-user-from-request-optional.js';
 
 @Controller('blogs')
 export class BlogsController {
@@ -30,7 +31,7 @@ export class BlogsController {
     async getPostListForSpecBlog(
         @Query() query: GetPostsQueryParams,
         @Param('blogId', ParseIntPipe) blogId: number,
-        @ExtractUserFromRequest() user?: UserContextDto
+        @ExtractOptionalUser() user?: UserContextDto
     ): Promise<PostsPagindatedViewDto> {
         const userId = user ? user.id : null
         return await this.postsQwRepo.getAll(query, { blogId, userId })
