@@ -22,11 +22,6 @@ export class CoreConfig {
     port: number;
 
     @IsNotEmpty({
-        message: 'Set Env variable MONGODB_URI'
-    })
-    mongoURI: string
-
-    @IsNotEmpty({
         message: 'Set Env variable ADMIN_USERNAME'
     })
     adminUsername: string
@@ -49,14 +44,49 @@ export class CoreConfig {
     })
     isSwaggerEnabled: boolean | null
 
+    // postgress env variables
+
+    @IsNotEmpty({
+        message: 'Set Env variable POSTGRES_HOST'
+    })
+    postgresHost: string
+
+    @IsNumber(
+        {},
+        {
+            message: 'Set Env variable POSTGRES_PORT, example: 5432'
+        }
+    )
+    postgresPort: number
+
+    @IsNotEmpty({
+        message: 'Set Env variable POSTGRES_USER'
+    })
+    postgresUser: string
+
+    @IsNotEmpty({
+        message: 'Set Env variable POSTGRES_PASSWORD'
+    })
+    postgresPassword: string
+
+    @IsNotEmpty({
+        message: 'Set Env variable POSTGRES_DATABASE'
+    })
+    postgresDbName: string
+
     constructor(
         private configService: ConfigService<any, true>
     ) {
-        this.mongoURI = this.configService.get('MONGODB_URI')
         this.port = Number(this.configService.get('PORT'))
         this.adminUsername = this.configService.get('ADMIN_USERNAME')
         this.adminPassword = this.configService.get('ADMIN_PASSWORD')
         this.env = this.configService.get('NODE_ENV')
+
+        this.postgresHost = this.configService.get('POSTGRES_HOST')
+        this.postgresPort = Number(this.configService.get('POSTGRES_PORT'))
+        this.postgresUser = this.configService.get('POSTGRES_USER')
+        this.postgresPassword = this.configService.get('POSTGRES_PASSWORD')
+        this.postgresDbName = this.configService.get('POSTGRES_DATABASE')
 
         this.isSwaggerEnabled = configValidationUtility.convertToBoolean(this.configService.get('IS_SWAGGER_ENABLED'))
 
