@@ -83,6 +83,7 @@ export class BlogsQwRepo {
         )
 
         const totalCount = totalCountArr[0].count
+        
 
         const items = blogsDbRows.map(BlogViewModel.mapToView)
 
@@ -90,7 +91,7 @@ export class BlogsQwRepo {
             items,
             page: pageNumber,
             size: pageSize,
-            totalCount 
+            totalCount
         })
     }
 

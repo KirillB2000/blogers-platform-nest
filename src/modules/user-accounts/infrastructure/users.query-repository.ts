@@ -2,16 +2,20 @@ import { UserViewDto } from "../api/viewDto/users.view-dto.js";
 import { NotFoundException } from "@nestjs/common";
 import { GetUsersQueryParams } from "../api/inputDto/get-users-query-params.input-dto.js";
 import { UsersPaginatedViewDto } from "../api/viewDto/users.paginated.view-dto.js";
-import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource } from "typeorm";
-import { UsersSortBy, usersSortColumnsMap } from "../api/inputDto/users-sort-by.js";
+import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
+import { Brackets, DataSource, Repository } from "typeorm";
 import { SortDirection } from "../../../core/dto/base.query-params.input-dto.js";
-import { UserDbRow, UserForViewDbRow } from "../domain/user-sql-model.js";
+import { User } from "../domain/user.entity.js";
+import { UsersSortBy } from "../api/inputDto/users-sort-by.js";
 
 
 export class UsersQwRepo {
     constructor (
-        @InjectDataSource() private dataSource: DataSource
+        @InjectDataSource() private dataSource: DataSource,
+
+        @InjectRepository(User)
+        private userRepo: Repository<User>
+
     ) {}
 
     async getByIdOrNotFoundFail(
@@ -58,52 +62,34 @@ export class UsersQwRepo {
 
         const skip = query.calculateSkip()
 
-        // Create whenClause for search terms
+        const qb = this.userRepo.createQueryBuilder('u')
 
-        const conditions: string[] = []
-        const params: any[] = []
+        if (searchLoginTerm || searchEmailTerm) {
+            qb.andWhere(
+                new Brackets((subQb) => {
+                    if (searchLoginTerm) {
+                        subQb.orWhere('u.login ILIKE :login', { login: `%${searchLoginTerm}%` })
+                    }
 
-        if (searchLoginTerm) {
-            params.push(`%${searchLoginTerm}%`)
-            conditions.push(`login ILIKE $${params.length}`)
+                    if (searchEmailTerm) {
+                        subQb.orWhere('u.email ILIKE :email', { email: `%${searchEmailTerm}%` })
+                    }
+                })
+            )
         }
 
+        const safeSortBy = sortBy ?? UsersSortBy.CreatedAt     
+        const safeSortDirection = sortDirection === SortDirection.Asc ? 'ASC' : 'DESC';
 
-        if (searchEmailTerm) {
-            params.push(`%${searchEmailTerm}%`)
-            conditions.push(`email ILIKE $${params.length}`)
-        }
+        qb.select(['u.id', 'u.login', 'u.email', 'u.createdAt'])
 
-        const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' OR ')}` : ''
+        qb.orderBy(`u.${safeSortBy}`, safeSortDirection)
 
-        const safeSortBy = usersSortColumnsMap[sortBy] ? usersSortColumnsMap[sortBy] : 'created_at'
+        qb.skip(skip).take(pageSize)
+
+        const [users, totalCount] = await qb.getManyAndCount()
         
-        const safeSortDirection = sortDirection === SortDirection.Asc ? 'asc' : 'desc';
-        
-        const usersRows: UserForViewDbRow[] = await this.dataSource.query(
-            `
-            SELECT id, login, email, created_at
-            FROM "users"
-            ${whereClause}
-            ORDER BY ${safeSortBy} ${safeSortDirection}
-            LIMIT $${params.length + 1}
-            OFFSET $${params.length + 2}
-            
-            `,
-            [...params, pageSize, skip]
-        )
-
-        const totalCountArr = await this.dataSource.query(
-            `
-                SELECT COUNT(*)
-                FROM "users"
-                ${whereClause}
-            `,
-            [...params]
-        )
-        const totalCount = totalCountArr[0].count
-        
-        const items: UserViewDto[] = usersRows.map((userRow: UserForViewDbRow) => UserViewDto.mapToView(userRow))
+        const items: UserViewDto[] = users.map((userRow: User) => UserViewDto.mapToView(userRow))
 
         return UsersPaginatedViewDto.mapToView({
             items,

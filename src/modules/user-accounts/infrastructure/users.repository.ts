@@ -1,36 +1,32 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource } from "typeorm";
+import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
+import { DataSource, Repository } from "typeorm";
 import { UserDbRow, UserSqlModel } from "../domain/user-sql-model.js";
+import { User } from "../domain/user.entity.js";
 
 @Injectable()
 export class UsersRepository {
     constructor(
-        @InjectDataSource() private dataSource: DataSource
+        @InjectDataSource() private dataSource: DataSource,
+
+        @InjectRepository(User)
+        private userRepo: Repository<User>
     ) {}
 
-    async createUserByAdmin (
-        login: string,
-        email: string,
-        passwordHash: string
+    async save (
+        user: User
     ): Promise<number> {
-        const createdUserRow = await this.dataSource.query(
-            `
-            INSERT INTO users (
-                login,
-                email,
-                password_hash
-            )
-            VALUES ($1, $2, $3)
-            RETURNING id;
-            
-            `,
-            [login, email, passwordHash]
-        )
+        const savedInfo = await this.userRepo.save(user)
 
-        const userId = createdUserRow[0].id as number
+        return savedInfo.id
+    }
 
-        return userId
+    async deleteById (
+        id: number
+    ): Promise<boolean> {
+        const deleteResult = await this.userRepo.delete(id)
+
+        return (deleteResult.affected ?? 0) > 0
     }
     
     async registrateAndCreateUnconfirmedUser (
@@ -55,23 +51,6 @@ export class UsersRepository {
             [login, email, passwordHash, confirmationCode, expirationDate]
         )
     }
-
-    async deleteById(
-        id: number
-    ): Promise<boolean> {
-        const [deletedRows] = await this.dataSource.query( // deletedRows - это первое из двух значений, которые лежат в массиве, который возвращаемя из query при удалении ([{rows}, affectedCount])
-            `
-                DELETE FROM users
-                WHERE "id"=$1
-                RETURNING id
-
-            `,
-            [id]
-        )
-
-        return deletedRows.length > 0
-    }
-
 
 
     async findOrNotFoundFail(

@@ -2,6 +2,7 @@ import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { UsersRepository } from "../../../infrastructure/users.repository.js";
 import { PasswordService } from "../../adapters/password.service.js";
 import { CreateUserAppDto } from "../../dto/create-user.app-dto.js";
+import { User } from "../../../domain/user.entity.js";
 
 export class CreateUserCommand { // Command with all essential date for execute the command
     constructor(
@@ -24,7 +25,11 @@ export class CreateUserUseCase implements ICommandHandler<CreateUserCommand, num
 
         const passwordHash = await this.passwordService.hashPassword(dto.password)
 
-        const userId = await this.usersRepository.createUserByAdmin (dto.login, dto.email, passwordHash)
+        const user = User.createInstance({email: dto.email, login: dto.login, password: passwordHash})
+
+        user.confirmEmail()
+
+        const userId = await this.usersRepository.save(user)
 
         return userId
     }

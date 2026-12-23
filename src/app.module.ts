@@ -11,7 +11,7 @@ import { NotificationModule } from './modules/notification/notification.module.j
 import { seconds, ThrottlerModule } from '@nestjs/throttler'
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CoreConfig } from './core/core.config.js';
+import { CoreConfig, Environments } from './core/core.config.js';
 
 const testingModule = []
 
@@ -34,7 +34,7 @@ if (process.env.NODE_ENV === 'testing') {
         password: coreConfig.postgresPassword,
         database: coreConfig.postgresDbName,
         autoLoadEntities: true,
-        synchronize: false,
+        synchronize: coreConfig.env !== Environments.PRODUCTION && coreConfig.env !== Environments.STAGING,
         logging: true
       })
     }),

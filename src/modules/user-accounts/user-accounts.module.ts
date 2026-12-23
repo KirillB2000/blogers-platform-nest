@@ -29,6 +29,8 @@ import { SecurityDevicesController } from './api/security-devices.controller.js'
 import { SecurityDevicesQueryRepository } from './infrastructure/sercurity-devices.query-repository.js';
 import { DeleteSpecificSessionUseCase } from './application/usecases/securityDevices/delete-specific-session.usercase.js';
 import { DeleteAllExceptActiveUseCase } from './application/usecases/securityDevices/delete-all-except-active.usecase.js';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { User } from './domain/user.entity.js';
 
 const userAuthUseCases = [
   CreateUserUseCase,
@@ -60,6 +62,9 @@ const userAuthQueries = [
       },
       inject: [AuthConfig]
     }),
+
+    TypeOrmModule.forFeature([User]),
+
     NotificationModule
   ],
   controllers: [SaUsersController, AuthController, SecurityDevicesController, ],

@@ -1,4 +1,4 @@
-import { UserForViewDbRow } from "../../domain/user-sql-model.js"
+import { User } from "../../domain/user.entity.js"
 
 export class UserViewDto {
     id: string
@@ -7,14 +7,14 @@ export class UserViewDto {
     createdAt: Date
 
     static mapToView(
-        user: UserForViewDbRow
+        user: User
     ): UserViewDto {
         const dto = new UserViewDto()
 
         dto.id = user.id.toString()
         dto.login = user.login
         dto.email = user.email
-        dto.createdAt = user.created_at
+        dto.createdAt = user.createdAt
 
         return dto
     }

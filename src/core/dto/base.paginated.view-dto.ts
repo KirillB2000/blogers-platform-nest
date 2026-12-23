@@ -9,10 +9,12 @@ export abstract class PaginatedViewDto<T> {
         items: T
         page: number
         size: number
-        totalCount: string
+        totalCount: number | string // TODO: fix after migration
     }): PaginatedViewDto<T> {
+        const totalCount = Number(data.totalCount) // TODO: fix after migration
+
         return {
-            totalCount: Number(data.totalCount),
+            totalCount, // TODO: fix after migration
             pagesCount: Math.ceil(Number(data.totalCount) / data.size),
             page: data.page,
             pageSize: data.size,
