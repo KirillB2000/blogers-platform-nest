@@ -4,6 +4,7 @@ import { TokensCredsAppDto as TokensCredsAppDto } from "../dto/tokens-creds.app.
 import { AuthConfig } from "../../config/auth.config.js";
 import { randomUUID } from "crypto";
 import { SecurityDevicesRepository } from "../../infrastructure/sercurity-devices.repository.js";
+import { SecurityDevice } from "../../domain/security-devices.entity.js";
 
 export class LoginUserCommand {
     constructor (
@@ -60,7 +61,9 @@ export class LoginUserUseCase implements ICommandHandler<LoginUserCommand, Token
         const expiredAt = new Date( (isseudAtSeconds + this.authConfig.jwtRefreshTokenExpirationTimeInSec) * 1000)
         const issuedAt = isseudAtSeconds * 1000
 
-        await this.securityDevicesRepository.createSession(userId, deviceId, issuedAt, deviceName, ipAddress, expiredAt)
+        const session = SecurityDevice.createInstance(userId, deviceId, issuedAt, deviceName, ipAddress, expiredAt)
+
+        await this.securityDevicesRepository.save(session)
 
         return { accessToken, refreshToken }
     }

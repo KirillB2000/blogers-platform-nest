@@ -1,6 +1,8 @@
 import { Column, Entity } from "typeorm"
 import { BaseDbEntity } from "../../../core/entities/base.entity.js"
 import { UserInputAppDto } from "../application/dto/user-input.app-dto.js"
+import { BadRequestException } from "@nestjs/common"
+import { isAfter } from "date-fns"
 
 export const loginConstraints = {
     minLength: 3,
@@ -48,20 +50,70 @@ export class User extends BaseDbEntity {
     recoveryExpirationDate: Date | null
 
     static createInstance (
-        dto: UserInputAppDto
+        login: string,
+        email: string,
+        passwordHash: string,
+        confirmationCode?: string,
+        expirationDate?: Date
     ): User {
         const user = new User()
 
-        user.login = dto.login
-        user.email = dto.email
-        user.passwordHash = dto.password
+        user.login = login
+        user.email = email
+        user.passwordHash = passwordHash
+        user.confirmationCode = confirmationCode ?? null
+        user.confirmExpirationDate = expirationDate ?? null
 
         return user
     }
 
-    confirmEmail () {
+    updateIsConfirmed() {
+        if (this.isConfirmed) {
+            throw new BadRequestException([{ message: 'Email already confirmed', field: 'code' }])
+        }
+
+        if (!this.confirmExpirationDate || isAfter(new Date(), this.confirmExpirationDate)) {
+            throw new BadRequestException([{ message: 'Code expired', field: 'code' }])
+        }
+
         this.isConfirmed = true
         this.confirmationCode = null
         this.confirmExpirationDate = null
+    }
+
+    updateConfirmationResending (
+        newConfCode: string,
+        newConfExpDate: Date
+    ) {
+        if (this.isConfirmed) {
+            throw new BadRequestException([{ message: 'Email already confirmed', field: 'email' }])
+        }
+
+        this.confirmationCode = newConfCode
+        this.confirmExpirationDate = newConfExpDate
+    }
+
+    addPasswordRecoveryInfo (
+        recoveryCode: string,
+        recoveryExpDate: Date
+    ) {
+        this.recoveryCode = recoveryCode
+        this.recoveryExpirationDate = recoveryExpDate
+    }
+    
+    validateRecoveryCode () {
+        if (!this.recoveryExpirationDate || isAfter(new Date(), this.recoveryExpirationDate)) {
+            throw new BadRequestException([{ message: 'Recovery code is expired', field: 'recoveryCode' }])
+        }
+    }
+
+    updatePassword (
+        newHashedPassword: string
+    ) {
+
+        this.passwordHash = newHashedPassword
+        
+        this.recoveryCode = null
+        this.recoveryExpirationDate = null
     }
 }

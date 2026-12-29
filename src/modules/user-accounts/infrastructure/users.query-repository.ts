@@ -21,28 +21,14 @@ export class UsersQwRepo {
     async getByIdOrNotFoundFail(
         id: number
     ): Promise <UserViewDto> {
-        const usersRows = await this.dataSource.query(
-            `
-            SELECT id, login, email, created_at
-            FROM "users"
-            WHERE "id"=$1
 
-            `,
-            [id]
-        )
+        const user = await this.userRepo.findOneBy({ id })
 
-        const userRow = usersRows[0]
-
-        if (!userRow) {
+        if (!user) {
             throw new NotFoundException('User not found')
         }
 
-        const userViewModel: UserViewDto = {
-            id: userRow.id.toString(),
-            login: userRow.login,
-            email: userRow.email,
-            createdAt: userRow.created_at
-        }
+        const userViewModel = UserViewDto.mapToView(user) 
 
         return userViewModel
     }
@@ -81,13 +67,12 @@ export class UsersQwRepo {
         const safeSortBy = sortBy ?? UsersSortBy.CreatedAt     
         const safeSortDirection = sortDirection === SortDirection.Asc ? 'ASC' : 'DESC';
 
-        qb.select(['u.id', 'u.login', 'u.email', 'u.createdAt'])
-
-        qb.orderBy(`u.${safeSortBy}`, safeSortDirection)
-
-        qb.skip(skip).take(pageSize)
-
-        const [users, totalCount] = await qb.getManyAndCount()
+        const [users, totalCount] = await qb
+            .select(['u.id', 'u.login', 'u.email', 'u.createdAt'])
+            .orderBy(`u.${safeSortBy}`, safeSortDirection)
+            .skip(skip)
+            .take(pageSize)
+            .getManyAndCount()
         
         const items: UserViewDto[] = users.map((userRow: User) => UserViewDto.mapToView(userRow))
 

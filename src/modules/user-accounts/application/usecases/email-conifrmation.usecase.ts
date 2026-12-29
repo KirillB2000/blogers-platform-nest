@@ -1,7 +1,6 @@
     import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { UsersRepository } from "../../infrastructure/users.repository.js";
 import { BadRequestException } from "@nestjs/common";
-import { isAfter } from "date-fns";
 
 export class EmailConfirmationCommand {
     constructor (
@@ -27,14 +26,8 @@ export class EmailConfirmationUseCase implements ICommandHandler<EmailConfirmati
             throw new BadRequestException([{ message: 'Code should be correct and exist in the system', field: 'code' }])
         }
 
-        if (userByCode.isConfirmed) {
-            throw new BadRequestException([{ message: 'Email already confirmed', field: 'code' }])
-        }
+        userByCode.updateIsConfirmed()
 
-        if (!userByCode.emailExpirationDate || isAfter(new Date(), userByCode.emailExpirationDate)) {
-            throw new BadRequestException([{ message: 'Code expired', field: 'code' }])
-        }
-
-        await this.usersRepository.updateIsConfirmedByUserId(userByCode.id)
+        await this.usersRepository.save(userByCode)
     }
 }

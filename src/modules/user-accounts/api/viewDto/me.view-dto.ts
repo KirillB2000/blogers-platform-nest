@@ -1,4 +1,4 @@
-import { UserDbRow } from "../../domain/user-sql-model.js"
+import { User } from "../../domain/user.entity.js"
 
 export class MeViewDto {
     email: string
@@ -6,7 +6,7 @@ export class MeViewDto {
     userId: string
 
     static mapToView (
-        userDbRow: UserDbRow
+        userDbRow: User
     ): MeViewDto {
         return {
             email: userDbRow.email,

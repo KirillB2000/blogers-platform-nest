@@ -31,7 +31,9 @@ export class PasswordRecoveryUseCase implements ICommandHandler<PasswordRecovery
         const recoveryCode = randomUUID() as string
         const expirationDate = add(new Date(), { minutes: 5 })
 
-        await this.usersRepository.updateRecoveryCode(userByEmail.id, recoveryCode, expirationDate)
+        userByEmail.addPasswordRecoveryInfo(recoveryCode, expirationDate)
+
+        await this.usersRepository.save(userByEmail)
 
         this.emailService // TODO: create EventHandler for email
             .sendRecoveryPassword(recoveryCode, userByEmail.email)

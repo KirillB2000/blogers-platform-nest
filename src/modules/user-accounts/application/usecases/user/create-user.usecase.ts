@@ -25,7 +25,11 @@ export class CreateUserUseCase implements ICommandHandler<CreateUserCommand, num
 
         const passwordHash = await this.passwordService.hashPassword(dto.password)
 
-        const user = User.createInstance({email: dto.email, login: dto.login, password: passwordHash})
+        const user = User.createInstance(
+            dto.login,
+            dto.email,
+            passwordHash
+        )
 
         user.confirmEmail()
 

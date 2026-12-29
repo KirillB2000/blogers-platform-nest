@@ -31,9 +31,9 @@ export class RefreshTokenUseCase implements ICommandHandler<RefreshTokenCommand,
 
         const issuedAtOld = iat * 1000
 
-        const authSessionDoc = await this.securityDevicesRepository.findSession(issuedAtOld, deviceId, userId)
+        const authSession = await this.securityDevicesRepository.findSession(issuedAtOld, deviceId, userId)
 
-        if (!authSessionDoc) {
+        if (!authSession) {
             throw new UnauthorizedException('Unauthorized')
         }
 
@@ -59,7 +59,9 @@ export class RefreshTokenUseCase implements ICommandHandler<RefreshTokenCommand,
         const expiredAt = new Date((isseudAtSeconds + this.authConfig.jwtRefreshTokenExpirationTimeInSec) * 1000)
         const issuedAt = isseudAtSeconds * 1000
 
-        await this.securityDevicesRepository.updateSession(authSessionDoc.id, issuedAt, expiredAt)
+        authSession.updateSession(issuedAt, expiredAt)
+        
+        await this.securityDevicesRepository.save(authSession) 
         
         // Create new access token
 

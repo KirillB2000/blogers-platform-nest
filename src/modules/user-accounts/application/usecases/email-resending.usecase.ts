@@ -29,14 +29,12 @@ export class EmailResendingUseCase implements ICommandHandler<EmailResendingComm
             throw new BadRequestException([{ message: 'Email should be in the system and should be correct', field: 'email' }])
         }
 
-        if (userByEmail.isConfirmed) {
-            throw new BadRequestException([{ message: 'Email already confirmed', field: 'email' }])
-        }
-
         const confirmationCode = randomUUID() as string
         const expirationDate = add(new Date(), { minutes: 5 })
 
-        await this.usersRepository.updateConfirmationCode(userByEmail.id, confirmationCode, expirationDate)
+        userByEmail.updateConfirmationResending(confirmationCode, expirationDate)
+        
+        await this.usersRepository.save(userByEmail)
 
         this.emailService // TODO: create EventHandler for email
             .sendConfirmationEmail(userByEmail.email, confirmationCode)

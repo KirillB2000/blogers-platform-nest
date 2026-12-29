@@ -6,6 +6,7 @@ import { PasswordService } from '../adapters/password.service.js';
 import { UserInputAppDto } from '../dto/user-input.app-dto.js';
 import { randomUUID } from 'crypto';
 import { add } from 'date-fns';
+import { User } from '../../domain/user.entity.js';
 
 export class RegisterUserCommand {
     constructor (
@@ -45,13 +46,15 @@ export class RegisterUserUseCase implements ICommandHandler<RegisterUserCommand,
         const confirmationCode = randomUUID() as string
         const expirationDate = add(new Date(), { minutes: 5 })
 
-        await this.usersRepository.registrateAndCreateUnconfirmedUser(
-            userInput.login, 
-            userInput.email, 
-            passwordHash, 
-            confirmationCode, 
+        const user = User.createInstance(
+            userInput.login,
+            userInput.email,
+            passwordHash,
+            confirmationCode,
             expirationDate
         )
+
+        await this.usersRepository.save(user)
 
         this.emailService // TODO: create EventHandler for email?
             .sendConfirmationEmail(userInput.email, confirmationCode)

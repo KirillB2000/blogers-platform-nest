@@ -3,7 +3,6 @@ import { NewPasswordRecoveryAppDto } from "../dto/new-password.app-dto.js";
 import { UsersRepository } from "../../infrastructure/users.repository.js";
 import { BadRequestException } from "@nestjs/common";
 import { PasswordService } from "../adapters/password.service.js";
-import { isAfter } from "date-fns";
 
 export class UpdatePasswordCommand {
     constructor (
@@ -29,12 +28,12 @@ export class UpdatePasswordUseCase implements ICommandHandler<UpdatePasswordComm
             throw new BadRequestException([{ message: 'Invalid recovery code', field: 'recoveryCode' }])
         }
 
-        if (!userByRecoveryCode.recoveryExpirationDate || isAfter(new Date(), userByRecoveryCode.recoveryExpirationDate)) {
-            throw new BadRequestException([{ message: 'Recovery code is expired', field: 'recoveryCode' }])
-        }
+        userByRecoveryCode.validateRecoveryCode()
 
         const passwordHash = await this.passwordService.hashPassword(newPassword)
 
-        await this.usersRepository.updatePassword(userByRecoveryCode.id, passwordHash)
+        userByRecoveryCode.updatePassword(passwordHash)
+
+        await this.usersRepository.save(userByRecoveryCode)
     }
 }

@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource } from "typeorm";
+import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
+import { DataSource, Repository } from "typeorm";
 import { SessionDbRow, SessionSqlModel } from "../domain/sessions-model.js";
+import { SecurityDevice } from "../domain/security-devices.entity.js";
 
 
 @Injectable()
@@ -9,44 +10,32 @@ export class SecurityDevicesRepository {
 
     constructor (
         @InjectDataSource() 
-        private dataSource: DataSource
+        private dataSource: DataSource,
+
+        @InjectRepository(SecurityDevice)
+        private securityDevicesRepo: Repository<SecurityDevice>
     ) {}
 
-    async createSession (
-        userId: number,
-        deviceId: string,
-        lastActiveDate: number,
-        title: string,
-        ipAddress: string,
-        expirationDate: Date
-    ): Promise<void> {
-        await this.dataSource.query(
-            `
-                INSERT INTO public.sessions(
-	                user_id, device_id, last_active_date, title, ip, expiration_date)
-	                VALUES ($1, $2, $3, $4, $5, $6);
-            `,
-            [userId, deviceId, lastActiveDate, title, ipAddress, expirationDate]
-        )
+    async save(
+        session: SecurityDevice
+    ): Promise<number> {
+        const savedInfo = await this.securityDevicesRepo.save(session)
+
+        return savedInfo.id
     }
 
     async findSession(
         issuedAt: number, 
         deviceId: string, 
         userId: number
-    ): Promise<SessionSqlModel | null> {
-        const sessionsRows: SessionDbRow[] = await this.dataSource.query(
-            `
-                SELECT *
-                FROM sessions
-                WHERE last_active_date=$1 AND device_id=$2 AND user_id=$3
-            `,
-            [issuedAt, deviceId, userId]
-        )
+    ): Promise<SecurityDevice | null> {
+        const session = await this.securityDevicesRepo.findOneBy({
+            lastActiveDate: issuedAt.toString(),
+            deviceId,
+            userId: userId
+        })
 
-        const sessionRow = sessionsRows[0] ? sessionsRows[0] : null
-        
-        return sessionRow ? SessionSqlModel.mapToModel(sessionRow) : null
+        return session
     }
 
     async delete(
@@ -54,15 +43,13 @@ export class SecurityDevicesRepository {
         deviceId: string, 
         issuedAt: number
     ): Promise<boolean> {
-        const [, deletedCount] = await this.dataSource.query(
-            `
-                DELETE FROM sessions
-                WHERE user_id=$1 AND device_id=$2 AND last_active_date=$3
-            `,
-            [userId, deviceId, issuedAt]
-        )
+        const deletionResult = await this.securityDevicesRepo.delete({
+            userId,
+            deviceId,
+            lastActiveDate: issuedAt.toString()
+        })
 
-        return deletedCount > 0
+        return (deletionResult.affected ?? 0) > 0
     }
 
     async deleteOtherSessions(
@@ -102,22 +89,6 @@ export class SecurityDevicesRepository {
                 WHERE device_id=$1
             `,
             [deviceId]
-        )
-    }
-
-    async updateSession(
-        id: number,
-        issuedAt: number, 
-        expiredAt: Date
-    ): Promise<void> {
-        await this.dataSource.query(
-            `
-                UPDATE sessions
-                SET last_active_date=$2,
-                    expiration_date=$3
-                WHERE id=$1
-            `,
-            [id, issuedAt, expiredAt]
         )
     }
 }

@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { UserContextDto } from "../dto/user-context.dto.js";
 import { QueryBus } from "@nestjs/cqrs";
 import { ValidateUserQuery } from "../../application/queries/validate-user.query.js";
+import { User } from "../../domain/user.entity.js";
 
 @Injectable()
 export class LocalStrategy extends PassportStrategy(Strategy) {
@@ -21,7 +22,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
         loginOrEmail: string, 
         password: string
     ): Promise<UserContextDto> {
-        const user = await this.queryBus.execute(new ValidateUserQuery(loginOrEmail, password))
+        const user = await this.queryBus.execute<ValidateUserQuery, User | null>(new ValidateUserQuery(loginOrEmail, password))
         if (!user) {
             throw new UnauthorizedException('Unauthorized')
         }

@@ -1,7 +1,7 @@
 import { IQueryHandler, QueryHandler } from "@nestjs/cqrs";
 import { UsersRepository } from "../../infrastructure/users.repository.js";
 import { PasswordService } from "../adapters/password.service.js";
-import { UserSqlModel } from "../../domain/user-sql-model.js";
+import { User } from "../../domain/user.entity.js";
 
 export class ValidateUserQuery {
     constructor (
@@ -11,7 +11,7 @@ export class ValidateUserQuery {
 }
 
 @QueryHandler(ValidateUserQuery)
-export class ValidateUserHanlder implements IQueryHandler<ValidateUserQuery, UserSqlModel | null> {
+export class ValidateUserHanlder implements IQueryHandler<ValidateUserQuery, User | null> {
     
     constructor(
         private usersRepository: UsersRepository,
@@ -20,9 +20,10 @@ export class ValidateUserHanlder implements IQueryHandler<ValidateUserQuery, Use
     
     async execute(
         query: ValidateUserQuery
-    ): Promise<UserSqlModel | null> {
+    ): Promise<User | null> {
         const loginOrEmail = query.loginOrEmail
         const password = query.password
+
         const user = await this.usersRepository.findByLoginOrEmailField(loginOrEmail)
         if (!user) return null
 
