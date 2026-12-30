@@ -67,6 +67,10 @@ export class User extends BaseDbEntity {
         return user
     }
 
+    confirmEmail() {
+        this.isConfirmed = true
+    }
+
     updateIsConfirmed() {
         if (this.isConfirmed) {
             throw new BadRequestException([{ message: 'Email already confirmed', field: 'code' }])
