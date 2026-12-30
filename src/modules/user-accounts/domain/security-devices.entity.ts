@@ -1,5 +1,6 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 import { User } from "./user.entity.js";
+import { ForbiddenException } from "@nestjs/common";
 
 
 @Entity('sessions')
@@ -58,5 +59,13 @@ export class SecurityDevice {
         this.lastActiveDate = issuedAt.toString()
         this.expirationDate = expiredAt
 
+    }
+
+    validateOwner(
+        userId: number
+    ): void {
+        if (this.userId !== userId) {
+            throw new ForbiddenException("You don't have permission to terminate this session")
+        }
     }
 }

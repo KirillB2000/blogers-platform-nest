@@ -2,8 +2,8 @@ import { UserViewDto } from "../api/viewDto/users.view-dto.js";
 import { NotFoundException } from "@nestjs/common";
 import { GetUsersQueryParams } from "../api/inputDto/get-users-query-params.input-dto.js";
 import { UsersPaginatedViewDto } from "../api/viewDto/users.paginated.view-dto.js";
-import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
-import { Brackets, DataSource, Repository } from "typeorm";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Brackets, Repository } from "typeorm";
 import { SortDirection } from "../../../core/dto/base.query-params.input-dto.js";
 import { User } from "../domain/user.entity.js";
 import { UsersSortBy } from "../api/inputDto/users-sort-by.js";
@@ -11,8 +11,6 @@ import { UsersSortBy } from "../api/inputDto/users-sort-by.js";
 
 export class UsersQwRepo {
     constructor (
-        @InjectDataSource() private dataSource: DataSource,
-
         @InjectRepository(User)
         private userRepo: Repository<User>
 

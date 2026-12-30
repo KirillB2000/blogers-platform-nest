@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
-import { SessionDbRow, SessionSqlModel } from "../domain/sessions-model.js";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Not, Repository } from "typeorm";
 import { SecurityDevice } from "../domain/security-devices.entity.js";
 
 
@@ -9,9 +8,6 @@ import { SecurityDevice } from "../domain/security-devices.entity.js";
 export class SecurityDevicesRepository {
 
     constructor (
-        @InjectDataSource() 
-        private dataSource: DataSource,
-
         @InjectRepository(SecurityDevice)
         private securityDevicesRepo: Repository<SecurityDevice>
     ) {}
@@ -56,39 +52,23 @@ export class SecurityDevicesRepository {
         userId: number, 
         deviceId: string
     ): Promise<void> {
-        await this.dataSource.query(
-            `
-                DELETE FROM sessions
-                WHERE user_id=$1 AND device_id != $2
-            `,
-            [userId, deviceId]
-        )
+        await this.securityDevicesRepo.delete({
+            userId,
+            deviceId: Not(deviceId)
+        })
     }
 
     async findByDeviceId (
         deviceIdParam: string
-    ): Promise<SessionDbRow | null> {
-        const sessionsDbRows: SessionDbRow[] = await this.dataSource.query(
-            `
-                SELECT *
-                FROM sessions
-                WHERE device_id=$1
-            `,
-            [deviceIdParam]
-        )
+    ): Promise<SecurityDevice | null> {
+        const session = await this.securityDevicesRepo.findOneBy({ deviceId: deviceIdParam })
 
-        return sessionsDbRows[0] ?? null
+        return session
     }
 
     async deleteByDeviceId(
         deviceId: string
     ): Promise<void> {
-        await this.dataSource.query(
-            `
-                DELETE FROM sessions
-                WHERE device_id=$1
-            `,
-            [deviceId]
-        )
+        await this.securityDevicesRepo.delete({ deviceId })
     }
 }

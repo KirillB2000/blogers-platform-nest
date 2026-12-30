@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import { NotFoundException } from "@nestjs/common";
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { SecurityDevicesRepository } from "../../../infrastructure/sercurity-devices.repository.js";
 
@@ -27,9 +27,7 @@ export class DeleteSpecificSessionUseCase implements ICommandHandler<DeleteSpeci
             throw new NotFoundException('Session not found')
         }
 
-        if (sessionByDeivceIdParam.user_id !== userId) {
-            throw new ForbiddenException("You don't have permission to terminate this session")
-        }
+        sessionByDeivceIdParam.validateOwner(userId)
 
         await this.securityDevicesRepository.deleteByDeviceId(deviceId)
 
